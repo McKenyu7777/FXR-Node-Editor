@@ -1,0 +1,12 @@
+{
+  "name": "fxr-node-editor",
+  "version": "1.0.0",
+  "description": "Per-node field editor and node isolation (Disable / Solo) for FXR files, built on @cccode/fxr",
+  "type": "module",
+  "main": "src/fxr-node-editor.js",
+  "scripts": {
+    "build:demo": "esbuild demo/demo.js --bundle --format=iife --outfile=demo/demo.bundle.js --external:node:fs/promises"
+  },
+  "dependencies": { "@cccode/fxr": "^32.1.3" },
+  "devDependencies": { "esbuild": "^0.24.0" }
+}

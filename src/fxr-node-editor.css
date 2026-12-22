@@ -1,0 +1,37 @@
+/* Uses CSS variables so it can sit in any theme; override these to match the host app. */
+.fne { --fne-bg: #1b1d24; --fne-bg2: #23262f; --fne-line: #343846; --fne-text: #dfe2ea; --fne-dim: #8a90a0;
+  --fne-accent: #58f; --fne-danger: #c33; --fne-alert: #fc3; --fne-mono: ui-monospace, Consolas, monospace;
+  display: flex; height: 100%; min-height: 0; color: var(--fne-text); background: var(--fne-bg); font: 12px system-ui, sans-serif; }
+.fne-tree { width: 260px; flex: none; display: flex; flex-direction: column; border-right: 1px solid var(--fne-line); min-height: 0; }
+.fne-head { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--fne-dim); font-size: 11px; }
+.fne-list { flex: 1; overflow: auto; }
+.fne-row { display: flex; align-items: center; gap: 3px; padding: 1px 6px; cursor: pointer; white-space: nowrap; font-size: 11.5px; }
+.fne-row:hover { background: var(--fne-bg2); }
+.fne-row.dim .fne-label { color: var(--fne-dim); }
+.fne-row.hidden .fne-label { text-decoration: line-through; opacity: .5; }
+.fne-label { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.fne-btn { background: var(--fne-bg2); border: 1px solid var(--fne-line); border-radius: 3px; color: var(--fne-text); font-size: 10.5px; min-width: 20px; height: 18px; padding: 0 6px; cursor: pointer; }
+.fne-btn.on { background: var(--fne-accent); border-color: var(--fne-accent); color: #fff; }
+.fne-btn.del:hover { background: var(--fne-danger); border-color: var(--fne-danger); color: #fff; }
+.fne-btn.ghost { visibility: hidden; }
+.fne-cards { flex: 1; overflow: auto; padding: 12px; min-width: 0; }
+.fne-top { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+.fne-vis, .fne-sec { color: var(--fne-alert); }
+.fne-sec { font-size: 11px; font-weight: 700; text-transform: uppercase; margin: 4px 0 8px; }
+.fne-hint { color: var(--fne-dim); font-size: 11px; }
+.fne-card { background: var(--fne-bg2); border: 1px solid var(--fne-line); border-radius: 6px; padding: 8px 10px; margin-bottom: 10px; }
+.fne-card.hidden { opacity: .5; }
+.fne-card h3 { margin: 0 0 6px; font-size: 13px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.fne-tools { margin-left: auto; display: flex; gap: 4px; align-items: center; flex-wrap: wrap; font-weight: 400; }
+.fne-tint { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--fne-dim); }
+.fne-sub { width: 100%; font-weight: 400; font-size: 11px; color: var(--fne-dim); }
+.fne-acthead { color: var(--fne-accent); font-weight: 600; margin: 6px 0 4px; }
+.fne-props { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 2px 24px; }
+.fne-prow { display: flex; align-items: center; gap: 6px; min-height: 24px; flex-wrap: wrap; }
+.fne-plabel { width: 170px; flex: none; font-family: var(--fne-mono); font-size: 11.5px; color: var(--fne-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fne-sub2 { display: flex; align-items: center; gap: 6px; flex: 1 1 100%; color: var(--fne-dim); font-size: 11px; }
+.fne-prow input[type=range] { flex: 1 1 90px; min-width: 60px; accent-color: var(--fne-accent); }
+.fne-num { width: 70px; background: var(--fne-bg); color: var(--fne-text); border: 1px solid var(--fne-line); border-radius: 3px; font: 11px var(--fne-mono); padding: 1px 4px; }
+.fne-num.wide { width: 100px; }
+.fne select { background: var(--fne-bg); color: var(--fne-text); border: 1px solid var(--fne-line); border-radius: 3px; }
+.fne input[type=color] { width: 30px; height: 20px; border: none; padding: 0; background: none; cursor: pointer; }
