@@ -1,6 +1,6 @@
 // fxr-node-editor.js
-// Per-node editor (every field editable with sliders, colour pickers, selects)
-// and node isolation (Disable / Solo) for @cccode/fxr.
+// Per-node editor (every field editable with sliders, colour pickers, selects, keyframes),
+// grouped into Appearance / Behaviour / All fields, and node isolation (Disable / Solo) for @cccode/fxr.
 // Only depends on @cccode/fxr. No framework.
 //
 //   const ed = mountNodeEditor(element, {
@@ -9,11 +9,13 @@
 //     onChange({ live }) {},        // called after a change; live=true while a slider is dragged
 //     onVisibilityChange(vis) {},   // Disable/Solo changed: vis = { off: [...], solo: [...] }
 //   })
-//   ed.setFXR(fxr); ed.render(); ed.visibility; ed.setVisibility({ off, solo })
+//   ed.setFXR(fxr); ed.render(); ed.visibility; ed.setVisibility({ off, solo }); ed.fieldMode = 'behaviour'
+//   opts.fieldMode: 'appearance' (default) | 'behaviour' | 'all'
 //
 //   previewCopy(fxr, game, vis) -> a copy with hidden nodes made invisible, for the reloader.
 //   The original FXR is never changed by Disable / Solo.
-import { FXR, ActionType, NodeType } from '@cccode/fxr'
+import * as L from '@cccode/fxr'
+const { FXR, ActionType, NodeType } = L
 
 // ------------------------------------------------------------------ helpers
 const VISUAL = new Set(['PointSprite', 'Line', 'QuadLine', 'BillboardEx', 'MultiTextureBillboardEx', 'Model', 'LegacyTracer',
@@ -41,6 +43,31 @@ const colorPeak = (v, chan) => {
 const niceMax = v => { const m = Math.max(1, Math.abs(v) * 3); const p = Math.pow(10, Math.floor(Math.log10(m))); return Math.ceil(m / p) * p }
 const keysOf = a => { let j; try { j = a.toJSON() } catch { return [] } return Object.keys(j.properties ?? j).filter(k => k !== 'type' && k in a) }
 const texOf = a => num(a.texture ?? a.layer1 ?? 0)
+const isVec = v => (Array.isArray(v) && (v.length === 2 || v.length === 3) && v.every(x => typeof x === 'number')) || (isProp(v) && (v.componentCount === 2 || v.componentCount === 3))
+
+// Config slots of a node, in display order: [slot, label, group ('a' appearance / 'b' behaviour), action types it can hold]
+const SLOTS = [
+  ['nodeAttributes', 'Node lifetime & attachment', 'b', ['NodeAttributes']],
+  ['nodeTransform', 'Node position & rotation', 'b', ['None', 'StaticNodeTransform', 'RandomNodeTransform']],
+  ['nodeMovement', 'Node movement', 'b', ['None', 'NodeAcceleration', 'NodeTranslation', 'NodeSpin', 'NodeAttachToCamera', 'NodeAccelerationRandomTurns', 'NodeAccelerationPartialFollow', 'NodeAccelerationSpin', 'NodeSpeed', 'NodeSpeedRandomTurns', 'NodeSpeedPartialFollow', 'NodeSpeedSpin']],
+  ['emitter', 'Emitter (when and how many spawn)', 'b', ['OneTimeEmitter', 'PeriodicEmitter', 'EqualDistanceEmitter']],
+  ['emitterShape', 'Emitter shape (where they spawn)', 'b', ['PointEmitterShape', 'DiskEmitterShape', 'RectangleEmitterShape', 'SphereEmitterShape', 'BoxEmitterShape', 'CylinderEmitterShape']],
+  ['directionSpread', 'Direction spread', 'b', ['NoSpread', 'CircularSpread', 'EllipticalSpread', 'RectangularSpread']],
+  ['nodeSelector', 'Node selector (which child each spawn uses)', 'b', ['SelectAllNodes', 'SelectRandomNode']],
+  ['particleAttributes', 'Particle lifetime & attachment', 'b', ['ParticleAttributes']],
+  ['particleModifier', 'Particle speed, scale & colour', 'b', ['ParticleModifier']],
+  ['particleMovement', 'Particle movement', 'b', ['None', 'ParticleAcceleration', 'ParticleSpeed', 'ParticleAccelerationRandomTurns', 'ParticleSpeedRandomTurns', 'ParticleAccelerationPartialFollow', 'ParticleSpeedPartialFollow']],
+  ['nodeForceMovement', 'Node force movement', 'b', ['None', 'NodeForceSpeed', 'NodeForceAcceleration']],
+  ['particleForceMovement', 'Particle force movement', 'b', ['None', 'ParticleForceSpeed', 'ParticleForceAcceleration', 'ParticleForceCollision']],
+  ['nodeAudio', 'Node sound', 'b', ['None', 'NodeSound']],
+  ['emissionAudio', 'Emission sound', 'b', ['None', 'EmissionSound']],
+  ['appearance', 'Appearance', 'a', ['None', 'BillboardEx', 'MultiTextureBillboardEx', 'PointSprite', 'Line', 'QuadLine', 'Model', 'RichModel', 'Tracer', 'LegacyTracer', 'Distortion', 'RadialBlur', 'PointLight', 'SpotLight', 'LensFlare', 'LightShaft', 'GPUStandardParticle', 'GPUStandardCorrectParticle', 'GPUSparkParticle', 'GPUSparkCorrectParticle']],
+]
+const ENUMS = { attachment: 'AttachMode', orientation: 'OrientationMode', direction: 'InitialDirection' } // shown as dropdowns
+const FIELD_MODES = [['appearance', 'Appearance', 'Texture, blend, colours, size: how it looks'],
+  ['behaviour', 'Behaviour', 'Lifetime, emitter, spawn area, position, movement, speed, scale: how it behaves'],
+  ['all', 'All fields', 'Every field of every action, unknown ones included']]
+const newAction = t => t === 'None' ? new L.Action() : new L[t]()
 const clamp01 = x => Math.min(1, Math.max(0, x))
 const toHex = c => '#' + c.slice(0, 3).map(x => Math.round(clamp01(x) * 255).toString(16).padStart(2, '0')).join('')
 const fromHex = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16) / 255)
@@ -87,7 +114,7 @@ export function previewCopy(fxr, game, vis) {
 
 // ------------------------------------------------------------------ editor UI
 export function mountNodeEditor(container, opts = {}) {
-  let fxr = opts.fxr, vis = { off: [], solo: [] }, showAll = false
+  let fxr = opts.fxr, vis = { off: [], solo: [] }, mode = opts.fieldMode ?? 'appearance'
   const before = () => opts.onBeforeEdit?.()
   const changed = live => opts.onChange?.({ live: !!live })
   const visChanged = () => { opts.onVisibilityChange?.({ off: [...vis.off], solo: [...vis.solo] }); render() }
@@ -127,7 +154,8 @@ export function mountNodeEditor(container, opts = {}) {
     if (!fxr) return
     const v0 = nodeVisibility(fxr.root, vis)
     cardsEl.append(h('div', { class: 'fne-top' },
-      h('label', {}, h('input', { type: 'checkbox', checked: showAll, onchange: e => { showAll = e.target.checked; render() } }), ' Show every field'),
+      h('span', { class: 'fne-hint' }, 'Fields'),
+      h('span', { class: 'fne-seg' }, FIELD_MODES.map(([k, t, tip]) => btn(t, tip, mode === k, () => { mode = k; render() }))),
       vis.off.length || vis.solo.length ? h('span', { class: 'fne-vis' }, `Preview: ${vis.solo.length ? 'solo ' + vis.solo.join(', ') : ''}${vis.solo.length && vis.off.length ? ' · ' : ''}${vis.off.length ? 'disabled ' + vis.off.join(', ') : ''}`) : null,
       h('span', { class: 'fne-hint' }, 'Disable and Solo only change the preview. They are never saved into the file.')))
     const solo = [], rest = []; let n = 0
@@ -137,13 +165,13 @@ export function mountNodeEditor(container, opts = {}) {
       const type = NodeType[node.type] ?? node.constructor.name
       const del = parent ? () => deleteNode(parent, index) : null
       const label = acts.length ? acts.map(a => ActionType[a.type] + (texOf(a) ? ' ' + texOf(a) : '')).join(', ') : type
-      const row = h('div', { class: 'fne-row' + (acts.length ? '' : ' dim') + (st.visible ? '' : ' hidden'), onclick: () => cardsEl.querySelector(`[data-node="${no}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) },
+      const row = h('div', { class: 'fne-row' + (st.visible ? '' : ' hidden'), onclick: () => cardsEl.querySelector(`[data-node="${no}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) },
         h('span', { class: 'fne-label', style: `padding-left:${depth * 12}px` }, `${no}. ${label}`),
         btn(st.off || st.offAbove ? '◌' : '●', st.offAbove ? 'Hidden because a parent is disabled' : 'Disable / enable this node and its children', !st.off, () => toggle(no, 'off')),
         btn('S', 'Solo: show only soloed nodes and their children', st.solo, () => toggle(no, 'solo')),
         del ? btn('✕', `Delete node ${no}${kids ? ` and its ${kids} child node(s)` : ''}`, false, del, 'del') : h('span', { class: 'fne-btn ghost' }, '✕'))
       treeEl.append(row)
-      if (acts.length) {
+      {
         const tint = h('input', { type: 'color', value: baseColor(acts) })
         tint.addEventListener('pointerdown', before)
         tint.addEventListener('input', () => { tintNode(node, tint.value); changed(true) })
@@ -152,10 +180,10 @@ export function mountNodeEditor(container, opts = {}) {
           h('h3', {}, `Node ${no}`, h('span', { class: 'fne-tools' },
             btn(st.off ? 'Disabled' : 'Enabled', 'Turn this node on/off in the preview', !st.off, () => toggle(no, 'off')),
             btn('Solo', 'Show only this node (and its children) in the preview', st.solo, () => toggle(no, 'solo')),
-            h('label', { class: 'fne-tint', title: 'Changes the hue of every colour in this node, keeping brightness and alpha' }, 'Node colour ', tint),
+            acts.length ? h('label', { class: 'fne-tint', title: 'Changes the hue of every colour in this node, keeping brightness and alpha' }, 'Node colour ', tint) : null,
             del ? btn('Delete', 'Delete this node and its children', false, del, 'del') : null),
             h('span', { class: 'fne-sub' }, `${type} · ${path}${st.visible ? '' : ' · hidden in preview'}`)),
-          acts.map(actionPanel))
+          nodeBody(node))
         ;(vis.solo.length && st.visible ? solo : rest).push(card)
       }
       node.nodes?.forEach((c, i) => walk(c, depth + 1, `${path}/nodes/${i}`, node, i))
@@ -165,20 +193,101 @@ export function mountNodeEditor(container, opts = {}) {
     cardsEl.append(...rest)
   }
 
-  function actionPanel(a) {
-    const t = ActionType[a.type], keys = keysOf(a)
-    const grid = h('div', { class: 'fne-props' })
-    for (const k of showAll ? keys : MAIN_KEYS.filter(k => keys.includes(k))) {
+  // A card body: one panel per config slot, filtered by the field mode
+  function nodeBody(node) {
+    const out = []
+    if (!node.configs) { // root node: loose actions only
+      if (mode === 'all') for (const a of node.walkActions(false)) out.push(h('div', { class: 'fne-act' }, h('div', { class: 'fne-acthead' }, ActionType[a.type] ?? String(a.type)), fieldGrid(a, 'all')))
+      if (!out.length) out.push(h('div', { class: 'fne-hint' }, 'Root node.'))
+      return out
+    }
+    node.configs.forEach((c, ci) => {
+      if (node.configs.length > 1) out.push(h('div', { class: 'fne-sec small' }, `State config ${ci}`))
+      for (const [slot, label, grp, types] of SLOTS) {
+        if (!(slot in c)) continue
+        if ((mode === 'appearance' && grp !== 'a') || (mode === 'behaviour' && grp === 'a')) continue
+        out.push(slotPanel(c, slot, label, types))
+      }
+      if (mode !== 'behaviour' && !('appearance' in c)) {
+        // e.g. NodeEmitter: it cannot draw, it spawns its children. Offer a child that can.
+        out.push(h('div', { class: 'fne-act' }, h('div', { class: 'fne-acthead' }, 'Appearance'),
+          h('div', { class: 'fne-hint' }, `A ${NodeType[node.type]} node has no appearance of its own: it spawns its child nodes.`),
+          btn('+ Add billboard child node', 'Adds a Basic node with a BillboardEx (Add blend, faces the camera)', false, () => {
+            before()
+            const child = new L.BasicNode(), bb = new L.BillboardEx(); bb.blendMode = 4; bb.orientation = 1
+            child.configs[0].appearance = bb; node.nodes.push(child)
+            changed(); render()
+          })))
+      }
+    })
+    return out
+  }
+  // Slot header with a type picker: None -> BillboardEx adds an appearance, Point -> Sphere changes the spawn area, etc.
+  function slotPanel(c, slot, label, types) {
+    const a = c[slot], t = ActionType[a.type] ?? String(a.type)
+    const sel = h('select', { class: 'fne-slotsel', disabled: types.length < 2 }, [...new Set([t, ...types])].map(x => h('option', { value: x }, x)))
+    sel.value = t
+    sel.onchange = () => { before(); c[slot] = newAction(sel.value); if (sel.value === 'BillboardEx') { c[slot].blendMode = 4; c[slot].orientation = 1 } changed(); render() }
+    const head = h('div', { class: 'fne-acthead' }, label, sel,
+      texOf(a) ? h('span', { class: 'fne-hint' }, `s${String(texOf(a)).padStart(5, '0')}`) : null,
+      'blendMode' in a ? h('span', { class: 'fne-hint' }, `blend ${BLEND[num(a.blendMode)] ?? num(a.blendMode)}`) : null)
+    const wrap = h('div', { class: 'fne-act' + (t === 'None' ? ' empty' : '') }, head)
+    if (t === 'None') return wrap
+    if (POST.has(t)) wrap.append(h('div', { class: 'fne-hint' }, 'Distortion / radial blur: no colour.'))
+    wrap.append(fieldGrid(a, mode === 'appearance' ? 'main' : 'all'))
+    return wrap
+  }
+  function fieldGrid(a, which) {
+    const grid = h('div', { class: 'fne-props' }), keys = keysOf(a)
+    for (const k of which === 'all' ? keys : MAIN_KEYS.filter(k => keys.includes(k))) {
       const v = a[k]
       if (k === 'blendMode') grid.append(blendRow(a))
+      else if (ENUMS[k] && L[ENUMS[k]] && typeof v === 'number') grid.append(enumRow(a, k, L[ENUMS[k]]))
       else if (/^(texture|layer[123]|mask|normalMap|model)$/.test(k) && isScalar(v) && !animated(v)) grid.append(intRow(a, k))
       else if (typeof v === 'boolean') grid.append(boolRow(a, k))
       else if (isColor(v)) grid.append(colorRow(a, k))
       else if (isScalar(v)) grid.append(scalarRow(a, k))
+      else if (isVec(v)) grid.append(vecRow(a, k))
     }
-    return h('div', { class: 'fne-act' },
-      h('div', { class: 'fne-acthead' }, t, texOf(a) ? ` · s${String(texOf(a)).padStart(5, '0')}` : '', 'blendMode' in a ? ` · blend ${BLEND[num(a.blendMode)] ?? num(a.blendMode)}` : ''),
-      POST.has(t) ? h('div', { class: 'fne-hint' }, 'Distortion / radial blur: no colour.') : null, grid)
+    if (!grid.children.length) grid.append(h('div', { class: 'fne-hint' }, 'No editable fields.'))
+    return grid
+  }
+  function enumRow(a, k, E) {
+    const s = h('select', {}, Object.entries(E).filter(([, v]) => typeof v === 'number').map(([n, v]) => h('option', { value: v }, `${v} ${n}`)))
+    s.value = String(a[k]); if (s.value !== String(a[k])) { s.append(h('option', { value: a[k] }, String(a[k]))); s.value = String(a[k]) }
+    s.onchange = () => { before(); a[k] = Number(s.value); changed() }
+    const r = prow(k); r.append(s); return r
+  }
+  function vecRow(a, k) {
+    const v = a[k], r = prow(k + (animated(v) ? ' (animated)' : ''))
+    const arr = Array.isArray(v) ? v : (isProp(v) && !animated(v) && Array.isArray(v.value) ? v.value : null)
+    if (arr) {
+      const boxes = arr.map((x, i) => h('input', { type: 'number', step: 'any', class: 'fne-num', value: +x.toFixed(4), title: 'xyz'[i] }))
+      boxes.forEach(b => { b.onchange = () => { before(); a[k] = boxes.map(e => Number(e.value)); changed() } })
+      r.append(h('span', { class: 'fne-vec' }, boxes))
+    } else r.append(keyEditor(a, k))
+    return r
+  }
+  // Keyframes of an animated value: each time and value editable, keys can be added and removed
+  function keyEditor(a, k) {
+    const v = a[k]
+    if (!v?.keyframes) return h('span', { class: 'fne-hint' }, 'Random or special curve: edit it as JSON.')
+    const box = h('div', { class: 'fne-keys' })
+    const draw = () => {
+      box.replaceChildren()
+      v.keyframes.forEach((kf, i) => {
+        const t = h('input', { type: 'number', step: 'any', class: 'fne-num', value: +kf.position.toFixed(4), title: 'Time (s)' })
+        t.onchange = () => { before(); kf.position = Number(t.value); changed() }
+        const vals = Array.isArray(kf.value) ? kf.value : [kf.value]
+        const vb = vals.map((x, j) => { const e = h('input', { type: 'number', step: 'any', class: 'fne-num', value: +x.toFixed(4) }); e.onchange = () => { before(); if (Array.isArray(kf.value)) kf.value[j] = Number(e.value); else kf.value = Number(e.value); changed() }; return e })
+        box.append(h('div', { class: 'fne-krow' }, 't', t, '→', vb, btn('✕', 'Remove this key', false, () => { if (v.keyframes.length < 2) return; before(); v.keyframes.splice(i, 1); changed(); draw() }, 'del')))
+      })
+      box.append(btn('+ key', 'Add a key after the last one', false, () => {
+        before(); const last = v.keyframes[v.keyframes.length - 1]
+        v.keyframes.push(new L.Keyframe(last.position + 0.1, Array.isArray(last.value) ? [...last.value] : last.value)); changed(); draw()
+      }))
+    }
+    draw(); return box
   }
   const prow = (label, title) => h('div', { class: 'fne-prow' }, h('span', { class: 'fne-plabel', title: title || label }, label))
   function blendRow(a) {
@@ -212,6 +321,10 @@ export function mountNodeEditor(container, opts = {}) {
       const now = a[k]
       if (!isProp(now)) a[k] = x; else { const p = peakOf(now); p ? now.scale(x / p) : (a[k] = x) }
     }, 4))
+    if (anim && a[k].keyframes) {
+      let ed = null
+      r.append(btn(`${a[k].keyframes.length} keys`, 'Edit the keyframes of this curve', false, () => { if (ed) { ed.remove(); ed = null } else { ed = keyEditor(a, k); r.after(ed) } }))
+    }
     return r
   }
   function colorRow(a, k) {
@@ -243,6 +356,8 @@ export function mountNodeEditor(container, opts = {}) {
     render,
     setFXR(f) { fxr = f; vis = { off: [], solo: [] }; render() },
     get visibility() { return { off: [...vis.off], solo: [...vis.solo] } },
+    get fieldMode() { return mode },
+    set fieldMode(m) { mode = m; render() },
     setVisibility(v) { vis = { off: [...(v.off ?? [])], solo: [...(v.solo ?? [])] }; render() },
   }
 }

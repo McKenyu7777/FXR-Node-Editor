@@ -7,7 +7,6 @@
 .fne-list { flex: 1; overflow: auto; }
 .fne-row { display: flex; align-items: center; gap: 3px; padding: 1px 6px; cursor: pointer; white-space: nowrap; font-size: 11.5px; }
 .fne-row:hover { background: var(--fne-bg2); }
-.fne-row.dim .fne-label { color: var(--fne-dim); }
 .fne-row.hidden .fne-label { text-decoration: line-through; opacity: .5; }
 .fne-label { flex: 1; overflow: hidden; text-overflow: ellipsis; }
 .fne-btn { background: var(--fne-bg2); border: 1px solid var(--fne-line); border-radius: 3px; color: var(--fne-text); font-size: 10.5px; min-width: 20px; height: 18px; padding: 0 6px; cursor: pointer; }
@@ -35,3 +34,15 @@
 .fne-num.wide { width: 100px; }
 .fne select { background: var(--fne-bg); color: var(--fne-text); border: 1px solid var(--fne-line); border-radius: 3px; }
 .fne input[type=color] { width: 30px; height: 20px; border: none; padding: 0; background: none; cursor: pointer; }
+/* field groups, slot type pickers, vectors, keyframes */
+.fne-seg { display: inline-flex; gap: 2px; background: var(--fne-bg); border: 1px solid var(--fne-line); border-radius: 5px; padding: 2px; }
+.fne-seg .fne-btn { border: none; }
+.fne-acthead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.fne-acthead .fne-hint { font-weight: 400; }
+.fne-slotsel { font-size: 11.5px; font-weight: 400; }
+.fne-act.empty { opacity: .6; }
+.fne-sec.small { font-size: 10.5px; margin: 6px 0 2px; }
+.fne-vec { display: inline-flex; gap: 4px; }
+.fne-keys { display: flex; flex-direction: column; gap: 2px; margin: 2px 0 6px 12px; padding-left: 8px; border-left: 2px solid var(--fne-line); grid-column: 1 / -1; }
+.fne-krow { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--fne-dim); }
+.fne-keys > .fne-btn { align-self: flex-start; }

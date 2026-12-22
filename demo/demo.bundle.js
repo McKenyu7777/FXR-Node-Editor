@@ -11,6 +11,10 @@
     if (typeof require !== "undefined") return require.apply(this, arguments);
     throw Error('Dynamic require of "' + x + '" is not supported');
   });
+  var __export = (target, all) => {
+    for (var name2 in all)
+      __defProp(target, name2, { get: all[name2], enumerable: true });
+  };
   var __copyProps = (to, from, except, desc) => {
     if (from && typeof from === "object" || typeof from === "function") {
       for (let key of __getOwnPropNames(from))
@@ -28,7 +32,190 @@
     mod2
   ));
 
-  // ../../../root/work/fxred/node_modules/@cccode/fxr/dist/fxr.js
+  // ../fxred/node_modules/@cccode/fxr/dist/fxr.js
+  var fxr_exports = {};
+  __export(fxr_exports, {
+    Action: () => Action,
+    ActionData: () => ActionData,
+    ActionType: () => ActionType,
+    AttachMode: () => AttachMode,
+    BasicConfig: () => BasicConfig,
+    BasicNode: () => BasicNode,
+    BezierKeyframe: () => BezierKeyframe,
+    BezierProperty: () => BezierProperty,
+    BillboardEx: () => BillboardEx,
+    BlendMode: () => BlendMode,
+    BloodVisibilityModifier: () => BloodVisibilityModifier,
+    BloodVisibilityProperty: () => BloodVisibilityProperty,
+    BoolField: () => BoolField,
+    BoxEmitterShape: () => BoxEmitterShape,
+    CancelForce: () => CancelForce,
+    CircularSpread: () => CircularSpread,
+    ComponentSequenceProperty: () => ComponentSequenceProperty,
+    ConfigActionSlots: () => ConfigActionSlots,
+    ConfigType: () => ConfigType,
+    ConstantProperty: () => ConstantProperty,
+    CylinderEmitterShape: () => CylinderEmitterShape,
+    DataAction: () => DataAction,
+    DataActions: () => DataActions,
+    DiskEmitterShape: () => DiskEmitterShape,
+    Distortion: () => Distortion,
+    DistortionMode: () => DistortionMode,
+    DistortionShape: () => DistortionShape,
+    EllipticalSpread: () => EllipticalSpread,
+    EmissionSound: () => EmissionSound,
+    EmitterShape: () => EmitterShape,
+    EqualDistanceEmitter: () => EqualDistanceEmitter,
+    ExternalValue: () => ExternalValue,
+    ExternalValue1Modifier: () => ExternalValue1Modifier,
+    ExternalValue2Modifier: () => ExternalValue2Modifier,
+    FXR: () => FXR,
+    FXRSerializeFilter: () => FXRSerializeFilter,
+    FXRUtility: () => FXRUtility,
+    FXRVersion: () => FXRVersion,
+    FadeTermination: () => FadeTermination,
+    Field: () => Field,
+    FieldType: () => FieldType,
+    FloatField: () => FloatField,
+    ForceCollision: () => ForceCollision,
+    ForceVolumeShape: () => ForceVolumeShape,
+    GPUSparkCorrectParticle: () => GPUSparkCorrectParticle,
+    GPUSparkParticle: () => GPUSparkParticle,
+    GPUStandardCorrectParticle: () => GPUStandardCorrectParticle,
+    GPUStandardParticle: () => GPUStandardParticle,
+    Game: () => Game,
+    GenericModifier: () => GenericModifier,
+    GenericNode: () => GenericNode,
+    GravityForce: () => GravityForce,
+    HermiteKeyframe: () => HermiteKeyframe,
+    HermiteProperty: () => HermiteProperty,
+    InitialDirection: () => InitialDirection,
+    InstantTermination: () => InstantTermination,
+    IntField: () => IntField,
+    Keyframe: () => Keyframe,
+    LegacyTracer: () => LegacyTracer,
+    LensFlare: () => LensFlare,
+    LevelsOfDetailConfig: () => LevelsOfDetailConfig,
+    LevelsOfDetailNode: () => LevelsOfDetailNode,
+    LevelsOfDetailThresholds: () => LevelsOfDetailThresholds,
+    LightShaft: () => LightShaft,
+    LightingMode: () => LightingMode,
+    Line: () => Line,
+    LinearProperty: () => LinearProperty,
+    Model: () => Model,
+    ModelOrientationMode: () => ModelOrientationMode,
+    Modifier: () => Modifier,
+    ModifierType: () => ModifierType,
+    MultiTextureBillboardEx: () => MultiTextureBillboardEx,
+    NoSpread: () => NoSpread,
+    Node: () => Node2,
+    NodeAcceleration: () => NodeAcceleration,
+    NodeAccelerationPartialFollow: () => NodeAccelerationPartialFollow,
+    NodeAccelerationRandomTurns: () => NodeAccelerationRandomTurns,
+    NodeAccelerationSpin: () => NodeAccelerationSpin,
+    NodeAttachToCamera: () => NodeAttachToCamera,
+    NodeAttributes: () => NodeAttributes,
+    NodeConfig: () => NodeConfig,
+    NodeEmitterConfig: () => NodeEmitterConfig,
+    NodeEmitterNode: () => NodeEmitterNode,
+    NodeForceAcceleration: () => NodeForceAcceleration,
+    NodeForceSpeed: () => NodeForceSpeed,
+    NodeMovement: () => NodeMovement,
+    NodeSound: () => NodeSound,
+    NodeSpeed: () => NodeSpeed,
+    NodeSpeedPartialFollow: () => NodeSpeedPartialFollow,
+    NodeSpeedRandomTurns: () => NodeSpeedRandomTurns,
+    NodeSpeedSpin: () => NodeSpeedSpin,
+    NodeSpin: () => NodeSpin,
+    NodeTransform: () => NodeTransform,
+    NodeTranslation: () => NodeTranslation,
+    NodeType: () => NodeType,
+    NodeWithConfigs: () => NodeWithConfigs,
+    Nodes: () => Nodes,
+    OneTimeEmitter: () => OneTimeEmitter,
+    OperandType: () => OperandType,
+    Operator: () => Operator,
+    OrientationMode: () => OrientationMode,
+    PaletteMode: () => PaletteMode,
+    ParticleAcceleration: () => ParticleAcceleration,
+    ParticleAccelerationPartialFollow: () => ParticleAccelerationPartialFollow,
+    ParticleAccelerationRandomTurns: () => ParticleAccelerationRandomTurns,
+    ParticleAttributes: () => ParticleAttributes,
+    ParticleForceAcceleration: () => ParticleForceAcceleration,
+    ParticleForceCollision: () => ParticleForceCollision,
+    ParticleForceSpeed: () => ParticleForceSpeed,
+    ParticleModifier: () => ParticleModifier,
+    ParticleMovement: () => ParticleMovement,
+    ParticleSpeed: () => ParticleSpeed,
+    ParticleSpeedPartialFollow: () => ParticleSpeedPartialFollow,
+    ParticleSpeedRandomTurns: () => ParticleSpeedRandomTurns,
+    PeriodicEmitter: () => PeriodicEmitter,
+    PointEmitterShape: () => PointEmitterShape,
+    PointLight: () => PointLight,
+    PointSprite: () => PointSprite,
+    PrecipitationModifier: () => PrecipitationModifier,
+    Property: () => Property,
+    PropertyArgument: () => PropertyArgument,
+    PropertyFunction: () => PropertyFunction,
+    ProxyNode: () => ProxyNode,
+    QuadLine: () => QuadLine,
+    RadialBlur: () => RadialBlur,
+    RainbowProperty: () => RainbowProperty,
+    RandomDeltaModifier: () => RandomDeltaModifier,
+    RandomDeltaProperty: () => RandomDeltaProperty,
+    RandomFractionModifier: () => RandomFractionModifier,
+    RandomFractionProperty: () => RandomFractionProperty,
+    RandomNodeTransform: () => RandomNodeTransform,
+    RandomRangeModifier: () => RandomRangeModifier,
+    RandomRangeProperty: () => RandomRangeProperty,
+    Recolor: () => Recolor,
+    RectangleEmitterShape: () => RectangleEmitterShape,
+    RectangularSpread: () => RectangularSpread,
+    ReflectionMode: () => ReflectionMode,
+    ResourceType: () => ResourceType,
+    RichModel: () => RichModel,
+    RichModelOrientationMode: () => RichModelOrientationMode,
+    RootNode: () => RootNode,
+    SFXReference: () => SFXReference,
+    ScaleCondition: () => ScaleCondition,
+    SelectAllNodes: () => SelectAllNodes,
+    SelectRandomNode: () => SelectRandomNode,
+    SequenceProperty: () => SequenceProperty,
+    SimulateTermination: () => SimulateTermination,
+    SphereEmitterShape: () => SphereEmitterShape,
+    SpotLight: () => SpotLight,
+    State: () => State,
+    StateCondition: () => StateCondition,
+    StateConfigMap: () => StateConfigMap,
+    StaticNodeTransform: () => StaticNodeTransform,
+    SteppedProperty: () => SteppedProperty,
+    TimeOperation: () => TimeOperation,
+    Tracer: () => Tracer,
+    TracerOrientationMode: () => TracerOrientationMode,
+    TurbulenceForce: () => TurbulenceForce,
+    Unk10100: () => Unk10100,
+    Unk10400: () => Unk10400,
+    Unk10500: () => Unk10500,
+    Unk11: () => Unk11,
+    Unk130: () => Unk130,
+    ValueProperty: () => ValueProperty,
+    ValueType: () => ValueType,
+    Vector2Field: () => Vector2Field,
+    Vector3Field: () => Vector3Field,
+    Vector4Field: () => Vector4Field,
+    WaterInteraction: () => WaterInteraction,
+    WindForce: () => WindForce,
+    anyValueDiff: () => anyValueDiff,
+    anyValueMult: () => anyValueMult,
+    anyValueSum: () => anyValueSum,
+    combineComponents: () => combineComponents,
+    getActionGameData: () => getActionGameData,
+    getValueType: () => getValueType,
+    hex: () => hex,
+    randomSeed: () => randomSeed,
+    separateComponents: () => separateComponents,
+    setVectorComponent: () => setVectorComponent
+  });
   var Game;
   (function(Game2) {
     Game2[Game2["Heuristic"] = -2] = "Heuristic";
@@ -45,91 +232,91 @@
     FXRVersion2[FXRVersion2["Sekiro"] = 5] = "Sekiro";
   })(FXRVersion || (FXRVersion = {}));
   var ActionType;
-  (function(ActionType2) {
-    ActionType2[ActionType2["None"] = 0] = "None";
-    ActionType2[ActionType2["Unk10002_Fluid"] = 10002] = "Unk10002_Fluid";
-    ActionType2[ActionType2["Unk10010_Tracer"] = 10010] = "Unk10010_Tracer";
-    ActionType2[ActionType2["Unk20000_GPUBillboard"] = 2e4] = "Unk20000_GPUBillboard";
-    ActionType2[ActionType2["NodeAcceleration"] = 1] = "NodeAcceleration";
-    ActionType2[ActionType2["Unk11"] = 11] = "Unk11";
-    ActionType2[ActionType2["NodeTranslation"] = 15] = "NodeTranslation";
-    ActionType2[ActionType2["NodeSpin"] = 34] = "NodeSpin";
-    ActionType2[ActionType2["StaticNodeTransform"] = 35] = "StaticNodeTransform";
-    ActionType2[ActionType2["RandomNodeTransform"] = 36] = "RandomNodeTransform";
-    ActionType2[ActionType2["NodeAttachToCamera"] = 46] = "NodeAttachToCamera";
-    ActionType2[ActionType2["ParticleAcceleration"] = 55] = "ParticleAcceleration";
-    ActionType2[ActionType2["ParticleSpeed"] = 60] = "ParticleSpeed";
-    ActionType2[ActionType2["ParticleSpeedRandomTurns"] = 64] = "ParticleSpeedRandomTurns";
-    ActionType2[ActionType2["ParticleSpeedPartialFollow"] = 65] = "ParticleSpeedPartialFollow";
-    ActionType2[ActionType2["NodeSound"] = 75] = "NodeSound";
-    ActionType2[ActionType2["EmissionSound"] = 81] = "EmissionSound";
-    ActionType2[ActionType2["NodeAccelerationRandomTurns"] = 83] = "NodeAccelerationRandomTurns";
-    ActionType2[ActionType2["ParticleAccelerationRandomTurns"] = 84] = "ParticleAccelerationRandomTurns";
-    ActionType2[ActionType2["ParticleAccelerationPartialFollow"] = 105] = "ParticleAccelerationPartialFollow";
-    ActionType2[ActionType2["NodeAccelerationPartialFollow"] = 106] = "NodeAccelerationPartialFollow";
-    ActionType2[ActionType2["NodeAccelerationSpin"] = 113] = "NodeAccelerationSpin";
-    ActionType2[ActionType2["NodeSpeed"] = 120] = "NodeSpeed";
-    ActionType2[ActionType2["NodeSpeedRandomTurns"] = 121] = "NodeSpeedRandomTurns";
-    ActionType2[ActionType2["NodeSpeedPartialFollow"] = 122] = "NodeSpeedPartialFollow";
-    ActionType2[ActionType2["NodeSpeedSpin"] = 123] = "NodeSpeedSpin";
-    ActionType2[ActionType2["NodeAttributes"] = 128] = "NodeAttributes";
-    ActionType2[ActionType2["ParticleAttributes"] = 129] = "ParticleAttributes";
-    ActionType2[ActionType2["Unk130"] = 130] = "Unk130";
-    ActionType2[ActionType2["ParticleModifier"] = 131] = "ParticleModifier";
-    ActionType2[ActionType2["SFXReference"] = 132] = "SFXReference";
-    ActionType2[ActionType2["LevelsOfDetailThresholds"] = 133] = "LevelsOfDetailThresholds";
-    ActionType2[ActionType2["StateConfigMap"] = 199] = "StateConfigMap";
-    ActionType2[ActionType2["SelectAllNodes"] = 200] = "SelectAllNodes";
-    ActionType2[ActionType2["SelectRandomNode"] = 201] = "SelectRandomNode";
-    ActionType2[ActionType2["PeriodicEmitter"] = 300] = "PeriodicEmitter";
-    ActionType2[ActionType2["EqualDistanceEmitter"] = 301] = "EqualDistanceEmitter";
-    ActionType2[ActionType2["OneTimeEmitter"] = 399] = "OneTimeEmitter";
-    ActionType2[ActionType2["PointEmitterShape"] = 400] = "PointEmitterShape";
-    ActionType2[ActionType2["DiskEmitterShape"] = 401] = "DiskEmitterShape";
-    ActionType2[ActionType2["RectangleEmitterShape"] = 402] = "RectangleEmitterShape";
-    ActionType2[ActionType2["SphereEmitterShape"] = 403] = "SphereEmitterShape";
-    ActionType2[ActionType2["BoxEmitterShape"] = 404] = "BoxEmitterShape";
-    ActionType2[ActionType2["CylinderEmitterShape"] = 405] = "CylinderEmitterShape";
-    ActionType2[ActionType2["NoSpread"] = 500] = "NoSpread";
-    ActionType2[ActionType2["CircularSpread"] = 501] = "CircularSpread";
-    ActionType2[ActionType2["EllipticalSpread"] = 502] = "EllipticalSpread";
-    ActionType2[ActionType2["RectangularSpread"] = 503] = "RectangularSpread";
-    ActionType2[ActionType2["PointSprite"] = 600] = "PointSprite";
-    ActionType2[ActionType2["Line"] = 601] = "Line";
-    ActionType2[ActionType2["QuadLine"] = 602] = "QuadLine";
-    ActionType2[ActionType2["BillboardEx"] = 603] = "BillboardEx";
-    ActionType2[ActionType2["MultiTextureBillboardEx"] = 604] = "MultiTextureBillboardEx";
-    ActionType2[ActionType2["Model"] = 605] = "Model";
-    ActionType2[ActionType2["LegacyTracer"] = 606] = "LegacyTracer";
-    ActionType2[ActionType2["Distortion"] = 607] = "Distortion";
-    ActionType2[ActionType2["RadialBlur"] = 608] = "RadialBlur";
-    ActionType2[ActionType2["PointLight"] = 609] = "PointLight";
-    ActionType2[ActionType2["SimulateTermination"] = 700] = "SimulateTermination";
-    ActionType2[ActionType2["FadeTermination"] = 701] = "FadeTermination";
-    ActionType2[ActionType2["InstantTermination"] = 702] = "InstantTermination";
-    ActionType2[ActionType2["NodeForceSpeed"] = 731] = "NodeForceSpeed";
-    ActionType2[ActionType2["ParticleForceSpeed"] = 732] = "ParticleForceSpeed";
-    ActionType2[ActionType2["NodeForceAcceleration"] = 733] = "NodeForceAcceleration";
-    ActionType2[ActionType2["ParticleForceAcceleration"] = 734] = "ParticleForceAcceleration";
-    ActionType2[ActionType2["ParticleForceCollision"] = 800] = "ParticleForceCollision";
-    ActionType2[ActionType2["GPUStandardParticle"] = 1e4] = "GPUStandardParticle";
-    ActionType2[ActionType2["GPUStandardCorrectParticle"] = 10001] = "GPUStandardCorrectParticle";
-    ActionType2[ActionType2["LightShaft"] = 10003] = "LightShaft";
-    ActionType2[ActionType2["GPUSparkParticle"] = 10008] = "GPUSparkParticle";
-    ActionType2[ActionType2["GPUSparkCorrectParticle"] = 10009] = "GPUSparkCorrectParticle";
-    ActionType2[ActionType2["Tracer"] = 10012] = "Tracer";
-    ActionType2[ActionType2["WaterInteraction"] = 10013] = "WaterInteraction";
-    ActionType2[ActionType2["LensFlare"] = 10014] = "LensFlare";
-    ActionType2[ActionType2["RichModel"] = 10015] = "RichModel";
-    ActionType2[ActionType2["Unk10100"] = 10100] = "Unk10100";
-    ActionType2[ActionType2["CancelForce"] = 10200] = "CancelForce";
-    ActionType2[ActionType2["WindForce"] = 10300] = "WindForce";
-    ActionType2[ActionType2["GravityForce"] = 10301] = "GravityForce";
-    ActionType2[ActionType2["ForceCollision"] = 10302] = "ForceCollision";
-    ActionType2[ActionType2["TurbulenceForce"] = 10303] = "TurbulenceForce";
-    ActionType2[ActionType2["Unk10400"] = 10400] = "Unk10400";
-    ActionType2[ActionType2["Unk10500"] = 10500] = "Unk10500";
-    ActionType2[ActionType2["SpotLight"] = 11e3] = "SpotLight";
+  (function(ActionType3) {
+    ActionType3[ActionType3["None"] = 0] = "None";
+    ActionType3[ActionType3["Unk10002_Fluid"] = 10002] = "Unk10002_Fluid";
+    ActionType3[ActionType3["Unk10010_Tracer"] = 10010] = "Unk10010_Tracer";
+    ActionType3[ActionType3["Unk20000_GPUBillboard"] = 2e4] = "Unk20000_GPUBillboard";
+    ActionType3[ActionType3["NodeAcceleration"] = 1] = "NodeAcceleration";
+    ActionType3[ActionType3["Unk11"] = 11] = "Unk11";
+    ActionType3[ActionType3["NodeTranslation"] = 15] = "NodeTranslation";
+    ActionType3[ActionType3["NodeSpin"] = 34] = "NodeSpin";
+    ActionType3[ActionType3["StaticNodeTransform"] = 35] = "StaticNodeTransform";
+    ActionType3[ActionType3["RandomNodeTransform"] = 36] = "RandomNodeTransform";
+    ActionType3[ActionType3["NodeAttachToCamera"] = 46] = "NodeAttachToCamera";
+    ActionType3[ActionType3["ParticleAcceleration"] = 55] = "ParticleAcceleration";
+    ActionType3[ActionType3["ParticleSpeed"] = 60] = "ParticleSpeed";
+    ActionType3[ActionType3["ParticleSpeedRandomTurns"] = 64] = "ParticleSpeedRandomTurns";
+    ActionType3[ActionType3["ParticleSpeedPartialFollow"] = 65] = "ParticleSpeedPartialFollow";
+    ActionType3[ActionType3["NodeSound"] = 75] = "NodeSound";
+    ActionType3[ActionType3["EmissionSound"] = 81] = "EmissionSound";
+    ActionType3[ActionType3["NodeAccelerationRandomTurns"] = 83] = "NodeAccelerationRandomTurns";
+    ActionType3[ActionType3["ParticleAccelerationRandomTurns"] = 84] = "ParticleAccelerationRandomTurns";
+    ActionType3[ActionType3["ParticleAccelerationPartialFollow"] = 105] = "ParticleAccelerationPartialFollow";
+    ActionType3[ActionType3["NodeAccelerationPartialFollow"] = 106] = "NodeAccelerationPartialFollow";
+    ActionType3[ActionType3["NodeAccelerationSpin"] = 113] = "NodeAccelerationSpin";
+    ActionType3[ActionType3["NodeSpeed"] = 120] = "NodeSpeed";
+    ActionType3[ActionType3["NodeSpeedRandomTurns"] = 121] = "NodeSpeedRandomTurns";
+    ActionType3[ActionType3["NodeSpeedPartialFollow"] = 122] = "NodeSpeedPartialFollow";
+    ActionType3[ActionType3["NodeSpeedSpin"] = 123] = "NodeSpeedSpin";
+    ActionType3[ActionType3["NodeAttributes"] = 128] = "NodeAttributes";
+    ActionType3[ActionType3["ParticleAttributes"] = 129] = "ParticleAttributes";
+    ActionType3[ActionType3["Unk130"] = 130] = "Unk130";
+    ActionType3[ActionType3["ParticleModifier"] = 131] = "ParticleModifier";
+    ActionType3[ActionType3["SFXReference"] = 132] = "SFXReference";
+    ActionType3[ActionType3["LevelsOfDetailThresholds"] = 133] = "LevelsOfDetailThresholds";
+    ActionType3[ActionType3["StateConfigMap"] = 199] = "StateConfigMap";
+    ActionType3[ActionType3["SelectAllNodes"] = 200] = "SelectAllNodes";
+    ActionType3[ActionType3["SelectRandomNode"] = 201] = "SelectRandomNode";
+    ActionType3[ActionType3["PeriodicEmitter"] = 300] = "PeriodicEmitter";
+    ActionType3[ActionType3["EqualDistanceEmitter"] = 301] = "EqualDistanceEmitter";
+    ActionType3[ActionType3["OneTimeEmitter"] = 399] = "OneTimeEmitter";
+    ActionType3[ActionType3["PointEmitterShape"] = 400] = "PointEmitterShape";
+    ActionType3[ActionType3["DiskEmitterShape"] = 401] = "DiskEmitterShape";
+    ActionType3[ActionType3["RectangleEmitterShape"] = 402] = "RectangleEmitterShape";
+    ActionType3[ActionType3["SphereEmitterShape"] = 403] = "SphereEmitterShape";
+    ActionType3[ActionType3["BoxEmitterShape"] = 404] = "BoxEmitterShape";
+    ActionType3[ActionType3["CylinderEmitterShape"] = 405] = "CylinderEmitterShape";
+    ActionType3[ActionType3["NoSpread"] = 500] = "NoSpread";
+    ActionType3[ActionType3["CircularSpread"] = 501] = "CircularSpread";
+    ActionType3[ActionType3["EllipticalSpread"] = 502] = "EllipticalSpread";
+    ActionType3[ActionType3["RectangularSpread"] = 503] = "RectangularSpread";
+    ActionType3[ActionType3["PointSprite"] = 600] = "PointSprite";
+    ActionType3[ActionType3["Line"] = 601] = "Line";
+    ActionType3[ActionType3["QuadLine"] = 602] = "QuadLine";
+    ActionType3[ActionType3["BillboardEx"] = 603] = "BillboardEx";
+    ActionType3[ActionType3["MultiTextureBillboardEx"] = 604] = "MultiTextureBillboardEx";
+    ActionType3[ActionType3["Model"] = 605] = "Model";
+    ActionType3[ActionType3["LegacyTracer"] = 606] = "LegacyTracer";
+    ActionType3[ActionType3["Distortion"] = 607] = "Distortion";
+    ActionType3[ActionType3["RadialBlur"] = 608] = "RadialBlur";
+    ActionType3[ActionType3["PointLight"] = 609] = "PointLight";
+    ActionType3[ActionType3["SimulateTermination"] = 700] = "SimulateTermination";
+    ActionType3[ActionType3["FadeTermination"] = 701] = "FadeTermination";
+    ActionType3[ActionType3["InstantTermination"] = 702] = "InstantTermination";
+    ActionType3[ActionType3["NodeForceSpeed"] = 731] = "NodeForceSpeed";
+    ActionType3[ActionType3["ParticleForceSpeed"] = 732] = "ParticleForceSpeed";
+    ActionType3[ActionType3["NodeForceAcceleration"] = 733] = "NodeForceAcceleration";
+    ActionType3[ActionType3["ParticleForceAcceleration"] = 734] = "ParticleForceAcceleration";
+    ActionType3[ActionType3["ParticleForceCollision"] = 800] = "ParticleForceCollision";
+    ActionType3[ActionType3["GPUStandardParticle"] = 1e4] = "GPUStandardParticle";
+    ActionType3[ActionType3["GPUStandardCorrectParticle"] = 10001] = "GPUStandardCorrectParticle";
+    ActionType3[ActionType3["LightShaft"] = 10003] = "LightShaft";
+    ActionType3[ActionType3["GPUSparkParticle"] = 10008] = "GPUSparkParticle";
+    ActionType3[ActionType3["GPUSparkCorrectParticle"] = 10009] = "GPUSparkCorrectParticle";
+    ActionType3[ActionType3["Tracer"] = 10012] = "Tracer";
+    ActionType3[ActionType3["WaterInteraction"] = 10013] = "WaterInteraction";
+    ActionType3[ActionType3["LensFlare"] = 10014] = "LensFlare";
+    ActionType3[ActionType3["RichModel"] = 10015] = "RichModel";
+    ActionType3[ActionType3["Unk10100"] = 10100] = "Unk10100";
+    ActionType3[ActionType3["CancelForce"] = 10200] = "CancelForce";
+    ActionType3[ActionType3["WindForce"] = 10300] = "WindForce";
+    ActionType3[ActionType3["GravityForce"] = 10301] = "GravityForce";
+    ActionType3[ActionType3["ForceCollision"] = 10302] = "ForceCollision";
+    ActionType3[ActionType3["TurbulenceForce"] = 10303] = "TurbulenceForce";
+    ActionType3[ActionType3["Unk10400"] = 10400] = "Unk10400";
+    ActionType3[ActionType3["Unk10500"] = 10500] = "Unk10500";
+    ActionType3[ActionType3["SpotLight"] = 11e3] = "SpotLight";
   })(ActionType || (ActionType = {}));
   var AttachMode;
   (function(AttachMode2) {
@@ -213,12 +400,12 @@
     ModelOrientationMode2[ModelOrientationMode2["UnkGlobalPitch"] = 5] = "UnkGlobalPitch";
   })(ModelOrientationMode || (ModelOrientationMode = {}));
   var NodeType;
-  (function(NodeType2) {
-    NodeType2[NodeType2["Root"] = 2e3] = "Root";
-    NodeType2[NodeType2["Proxy"] = 2001] = "Proxy";
-    NodeType2[NodeType2["LevelsOfDetail"] = 2002] = "LevelsOfDetail";
-    NodeType2[NodeType2["Basic"] = 2200] = "Basic";
-    NodeType2[NodeType2["NodeEmitter"] = 2202] = "NodeEmitter";
+  (function(NodeType3) {
+    NodeType3[NodeType3["Root"] = 2e3] = "Root";
+    NodeType3[NodeType3["Proxy"] = 2001] = "Proxy";
+    NodeType3[NodeType3["LevelsOfDetail"] = 2002] = "LevelsOfDetail";
+    NodeType3[NodeType3["Basic"] = 2200] = "Basic";
+    NodeType3[NodeType3["NodeEmitter"] = 2202] = "NodeEmitter";
   })(NodeType || (NodeType = {}));
   var OrientationMode;
   (function(OrientationMode2) {
@@ -6200,6 +6387,21 @@
     }
     return [r, g, b];
   }
+  function hex(strings, ...values) {
+    let hexStr = strings.reduce((result, str, i) => result + str + (values[i] || ""), "").replace(/^#/, "");
+    if (hexStr.length === 3) {
+      hexStr = hexStr.split("").map((char) => char + char).join("");
+    } else if (hexStr.length === 4) {
+      hexStr = hexStr.split("").map((char) => char + char).join("");
+    } else if (hexStr.length !== 6 && hexStr.length !== 8) {
+      throw new Error(`Invalid hex color string length: ${hexStr}`);
+    }
+    const r = parseInt(hexStr.slice(0, 2), 16) / 255;
+    const g = parseInt(hexStr.slice(2, 4), 16) / 255;
+    const b = parseInt(hexStr.slice(4, 6), 16) / 255;
+    const a = hexStr.length === 8 ? parseInt(hexStr.slice(6, 8), 16) / 255 : 1;
+    return [r, g, b, a];
+  }
   function randomItem(array) {
     return array[Math.floor(Math.random() * array.length)];
   }
@@ -10021,6 +10223,43 @@
       }
     }
   };
+  function NodeMovement(params = {}) {
+    const acceleration = "accelerationZ" in params || "accelerationMultiplierZ" in params, speed = "speedMultiplierZ" in params, randomTurns = "maxTurnAngle" in params || "turnInterval" in params, partialFollow = "followFactor" in params || "followRotation" in params, spin = "angularSpeedX" in params || "angularSpeedMultiplierX" in params || "angularSpeedY" in params || "angularSpeedMultiplierY" in params || "angularSpeedZ" in params || "angularSpeedMultiplierZ" in params, speedOrAccel = "accelerationZ" in params || "accelerationMultiplierZ" in params || "speedZ" in params || "speedMultiplierZ" in params || "accelerationY" in params || "alignWithMotion" in params;
+    if ((randomTurns || partialFollow) && spin) {
+      throw new Error("Angular speed is not compatible with random turns properties or partial follow properties in Node Movement actions.");
+    }
+    if (acceleration && speed) {
+      throw new Error("Speed and acceleration properties are not compatible in Node Movement actions.");
+    }
+    if (spin && !speedOrAccel) {
+      return new NodeSpin(params);
+    }
+    if (speed) {
+      if (spin) {
+        return new NodeSpeedSpin(params);
+      }
+      if (partialFollow) {
+        return new NodeSpeedPartialFollow(params);
+      }
+      if (randomTurns) {
+        return new NodeSpeedRandomTurns(params);
+      }
+      return new NodeSpeed(params);
+    }
+    if (spin) {
+      return new NodeAccelerationSpin(params);
+    }
+    if (partialFollow) {
+      return new NodeAccelerationPartialFollow(params);
+    }
+    if (randomTurns) {
+      return new NodeAccelerationRandomTurns(params);
+    }
+    if (speedOrAccel) {
+      return new NodeAcceleration(params);
+    }
+    return new Action();
+  }
   function NodeTransform(params = {}) {
     if ("offsetVariance" in params || "rotationVariance" in params) {
       return new RandomNodeTransform(params);
@@ -10028,6 +10267,27 @@
       return new StaticNodeTransform(params);
     }
     return new Action();
+  }
+  function ParticleMovement(params = {}) {
+    if ("speed" in params || "speedMultiplier" in params) {
+      if ("acceleration" in params || "accelerationMultiplier" in params) {
+        throw new Error("The speed properties are not compatible with the acceleration properties in Particle Movement actions.");
+      }
+      if ("followFactor" in params || "followRotation" in params) {
+        return new ParticleSpeedPartialFollow(params);
+      }
+      if ("maxTurnAngle" in params || "turnInterval" in params) {
+        return new ParticleSpeedRandomTurns(params);
+      }
+      return new ParticleSpeed(params);
+    }
+    if ("followFactor" in params || "followRotation" in params) {
+      return new ParticleAccelerationPartialFollow(params);
+    }
+    if ("maxTurnAngle" in params || "turnInterval" in params) {
+      return new ParticleAccelerationRandomTurns(params);
+    }
+    return new ParticleAcceleration(params);
   }
   var NodeAcceleration = class extends DataAction {
     /**
@@ -29570,6 +29830,25 @@
       }
     }
   };
+  var ConstantProperty = class extends ValueProperty {
+  };
+  var SteppedProperty = class _SteppedProperty extends SequenceProperty {
+    constructor(loop, keyframes) {
+      super(PropertyFunction.Stepped, loop, keyframes);
+    }
+    /**
+     * Creates a new sequence property that steps from one value to another.
+     * @param duration The duration of the animation.
+     * @param startValue The value at the start of the animation.
+     * @param endValue The value at the end of the animation.
+     */
+    static basic(duration, startValue, endValue) {
+      return new _SteppedProperty(false, [
+        new Keyframe(0, startValue),
+        new Keyframe(duration, endValue)
+      ]);
+    }
+  };
   var LinearProperty = class _LinearProperty extends SequenceProperty {
     constructor(loop, keyframes) {
       super(PropertyFunction.Linear, loop, keyframes);
@@ -29650,6 +29929,11 @@
       } else {
         throw new Error("min and max must be of the same type.");
       }
+    }
+  };
+  var BezierProperty = class extends SequenceProperty {
+    constructor(loop, keyframes) {
+      super(PropertyFunction.Bezier, loop, keyframes);
     }
   };
   var HermiteProperty = class _HermiteProperty extends SequenceProperty {
@@ -29759,6 +30043,32 @@
       ]);
     }
   };
+  function RandomDeltaProperty(mean, devation, seed) {
+    return new ValueProperty(mean).withModifiers(new RandomDeltaModifier(devation, seed));
+  }
+  function RandomRangeProperty(minValue, maxValue, seed) {
+    return new ValueProperty(Array.isArray(minValue) ? Array(minValue.length).fill(0) : 0).withModifiers(new RandomRangeModifier(minValue, maxValue, seed));
+  }
+  function RandomFractionProperty(mean, devationFract, seed) {
+    return new ValueProperty(mean).withModifiers(new RandomFractionModifier(devationFract, seed));
+  }
+  function RainbowProperty(duration = 4, loop = true) {
+    const unit = duration / 6;
+    return new LinearProperty(loop, [
+      new Keyframe(0, [1, 0, 0, 1]),
+      new Keyframe(unit, [1, 0, 1, 1]),
+      new Keyframe(unit * 2, [0, 0, 1, 1]),
+      new Keyframe(unit * 3, [0, 1, 1, 1]),
+      new Keyframe(unit * 4, [0, 1, 0, 1]),
+      new Keyframe(unit * 5, [1, 1, 0, 1]),
+      new Keyframe(duration, [1, 0, 0, 1])
+    ]);
+  }
+  function BloodVisibilityProperty(onValue, mildValue, offValue) {
+    return new ValueProperty(typeof onValue === "number" ? 1 : onValue.map(() => 1), [
+      BloodVisibilityModifier(onValue, mildValue, offValue)
+    ]);
+  }
   var Modifier;
   (function(Modifier2) {
     function fromJSON(obj) {
@@ -30260,6 +30570,19 @@
       return clone;
     }
   };
+  function BloodVisibilityModifier(onValue, mildValue, offValue, modifierConstructor = ExternalValue2Modifier) {
+    return new modifierConstructor(ExternalValue.EldenRing.BloodVisibility, new SteppedProperty(false, [
+      new Keyframe(-1, offValue),
+      new Keyframe(0, onValue),
+      new Keyframe(1, mildValue)
+    ]));
+  }
+  function PrecipitationModifier(clear, precip) {
+    return new ExternalValue1Modifier(ExternalValue.EldenRing.Precipitation, new SteppedProperty(false, [
+      new Keyframe(0, clear),
+      new Keyframe(1, precip)
+    ]));
+  }
   var Recolor;
   (function(Recolor2) {
     function weightedAveragePalette(palette) {
@@ -31341,6 +31664,7 @@
   })(FXRUtility || (FXRUtility = {}));
 
   // src/fxr-node-editor.js
+  var { FXR: FXR2, ActionType: ActionType2, NodeType: NodeType2 } = fxr_exports;
   var VISUAL = /* @__PURE__ */ new Set([
     "PointSprite",
     "Line",
@@ -31446,6 +31770,31 @@
     return Object.keys(j.properties ?? j).filter((k) => k !== "type" && k in a);
   };
   var texOf = (a) => num(a.texture ?? a.layer1 ?? 0);
+  var isVec = (v) => Array.isArray(v) && (v.length === 2 || v.length === 3) && v.every((x) => typeof x === "number") || isProp(v) && (v.componentCount === 2 || v.componentCount === 3);
+  var SLOTS = [
+    ["nodeAttributes", "Node lifetime & attachment", "b", ["NodeAttributes"]],
+    ["nodeTransform", "Node position & rotation", "b", ["None", "StaticNodeTransform", "RandomNodeTransform"]],
+    ["nodeMovement", "Node movement", "b", ["None", "NodeAcceleration", "NodeTranslation", "NodeSpin", "NodeAttachToCamera", "NodeAccelerationRandomTurns", "NodeAccelerationPartialFollow", "NodeAccelerationSpin", "NodeSpeed", "NodeSpeedRandomTurns", "NodeSpeedPartialFollow", "NodeSpeedSpin"]],
+    ["emitter", "Emitter (when and how many spawn)", "b", ["OneTimeEmitter", "PeriodicEmitter", "EqualDistanceEmitter"]],
+    ["emitterShape", "Emitter shape (where they spawn)", "b", ["PointEmitterShape", "DiskEmitterShape", "RectangleEmitterShape", "SphereEmitterShape", "BoxEmitterShape", "CylinderEmitterShape"]],
+    ["directionSpread", "Direction spread", "b", ["NoSpread", "CircularSpread", "EllipticalSpread", "RectangularSpread"]],
+    ["nodeSelector", "Node selector (which child each spawn uses)", "b", ["SelectAllNodes", "SelectRandomNode"]],
+    ["particleAttributes", "Particle lifetime & attachment", "b", ["ParticleAttributes"]],
+    ["particleModifier", "Particle speed, scale & colour", "b", ["ParticleModifier"]],
+    ["particleMovement", "Particle movement", "b", ["None", "ParticleAcceleration", "ParticleSpeed", "ParticleAccelerationRandomTurns", "ParticleSpeedRandomTurns", "ParticleAccelerationPartialFollow", "ParticleSpeedPartialFollow"]],
+    ["nodeForceMovement", "Node force movement", "b", ["None", "NodeForceSpeed", "NodeForceAcceleration"]],
+    ["particleForceMovement", "Particle force movement", "b", ["None", "ParticleForceSpeed", "ParticleForceAcceleration", "ParticleForceCollision"]],
+    ["nodeAudio", "Node sound", "b", ["None", "NodeSound"]],
+    ["emissionAudio", "Emission sound", "b", ["None", "EmissionSound"]],
+    ["appearance", "Appearance", "a", ["None", "BillboardEx", "MultiTextureBillboardEx", "PointSprite", "Line", "QuadLine", "Model", "RichModel", "Tracer", "LegacyTracer", "Distortion", "RadialBlur", "PointLight", "SpotLight", "LensFlare", "LightShaft", "GPUStandardParticle", "GPUStandardCorrectParticle", "GPUSparkParticle", "GPUSparkCorrectParticle"]]
+  ];
+  var ENUMS = { attachment: "AttachMode", orientation: "OrientationMode", direction: "InitialDirection" };
+  var FIELD_MODES = [
+    ["appearance", "Appearance", "Texture, blend, colours, size: how it looks"],
+    ["behaviour", "Behaviour", "Lifetime, emitter, spawn area, position, movement, speed, scale: how it behaves"],
+    ["all", "All fields", "Every field of every action, unknown ones included"]
+  ];
+  var newAction = (t) => t === "None" ? new Action() : new fxr_exports[t]();
   var clamp01 = (x) => Math.min(1, Math.max(0, x));
   var toHex = (c) => "#" + c.slice(0, 3).map((x) => Math.round(clamp01(x) * 255).toString(16).padStart(2, "0")).join("");
   var fromHex = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16) / 255);
@@ -31474,18 +31823,18 @@
   }
   function previewCopy(fxr2, game2, vis) {
     if (!vis?.off?.length && !vis?.solo?.length) return fxr2;
-    const copy = FXR.read(fxr2.toArrayBuffer(game2), game2);
+    const copy = FXR2.read(fxr2.toArrayBuffer(game2), game2);
     for (const [node, st] of nodeVisibility(copy.root, vis)) {
       if (st.visible) continue;
       for (const a of node.walkActions(false)) {
-        if (!VISUAL.has(ActionType[a.type])) continue;
+        if (!VISUAL.has(ActionType2[a.type])) continue;
         for (const k of ["alphaMultiplier", "diffuseMultiplier", "specularMultiplier"]) if (k in a) a[k] = 0;
       }
     }
     return copy;
   }
   function mountNodeEditor(container, opts = {}) {
-    let fxr2 = opts.fxr, vis = { off: [], solo: [] }, showAll = false;
+    let fxr2 = opts.fxr, vis = { off: [], solo: [] }, mode = opts.fieldMode ?? "appearance";
     const before = () => opts.onBeforeEdit?.();
     const changed = (live) => opts.onChange?.({ live: !!live });
     const visChanged = () => {
@@ -31516,10 +31865,10 @@
       changed();
       visChanged();
     }
-    function tintNode(node, hex) {
-      const p = fromHex(hex), pv = Math.max(...p);
+    function tintNode(node, hex2) {
+      const p = fromHex(hex2), pv = Math.max(...p);
       node.recolor((c, cfg, a) => {
-        if (a && POST.has(ActionType[a.type])) return c;
+        if (a && POST.has(ActionType2[a.type])) return c;
         const v = Math.max(c[0], c[1], c[2]);
         return pv < 1e-6 ? [0, 0, 0, c[3]] : [p[0] / pv * v, p[1] / pv * v, p[2] / pv * v, c[3]];
       }, false);
@@ -31544,10 +31893,11 @@
       cardsEl.append(h(
         "div",
         { class: "fne-top" },
-        h("label", {}, h("input", { type: "checkbox", checked: showAll, onchange: (e) => {
-          showAll = e.target.checked;
+        h("span", { class: "fne-hint" }, "Fields"),
+        h("span", { class: "fne-seg" }, FIELD_MODES.map(([k, t, tip]) => btn(t, tip, mode === k, () => {
+          mode = k;
           render();
-        } }), " Show every field"),
+        }))),
         vis.off.length || vis.solo.length ? h("span", { class: "fne-vis" }, `Preview: ${vis.solo.length ? "solo " + vis.solo.join(", ") : ""}${vis.solo.length && vis.off.length ? " \xB7 " : ""}${vis.off.length ? "disabled " + vis.off.join(", ") : ""}`) : null,
         h("span", { class: "fne-hint" }, "Disable and Solo only change the preview. They are never saved into the file.")
       ));
@@ -31555,20 +31905,20 @@
       let n = 0;
       const walk = (node, depth, path, parent, index) => {
         const no = ++n, st = v0.get(node), kids = node.nodes?.length ?? 0;
-        const acts = [...node.walkActions(false)].filter((a) => VISUAL.has(ActionType[a.type]));
-        const type = NodeType[node.type] ?? node.constructor.name;
+        const acts = [...node.walkActions(false)].filter((a) => VISUAL.has(ActionType2[a.type]));
+        const type = NodeType2[node.type] ?? node.constructor.name;
         const del = parent ? () => deleteNode(parent, index) : null;
-        const label = acts.length ? acts.map((a) => ActionType[a.type] + (texOf(a) ? " " + texOf(a) : "")).join(", ") : type;
+        const label = acts.length ? acts.map((a) => ActionType2[a.type] + (texOf(a) ? " " + texOf(a) : "")).join(", ") : type;
         const row = h(
           "div",
-          { class: "fne-row" + (acts.length ? "" : " dim") + (st.visible ? "" : " hidden"), onclick: () => cardsEl.querySelector(`[data-node="${no}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" }) },
+          { class: "fne-row" + (st.visible ? "" : " hidden"), onclick: () => cardsEl.querySelector(`[data-node="${no}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" }) },
           h("span", { class: "fne-label", style: `padding-left:${depth * 12}px` }, `${no}. ${label}`),
           btn(st.off || st.offAbove ? "\u25CC" : "\u25CF", st.offAbove ? "Hidden because a parent is disabled" : "Disable / enable this node and its children", !st.off, () => toggle(no, "off")),
           btn("S", "Solo: show only soloed nodes and their children", st.solo, () => toggle(no, "solo")),
           del ? btn("\u2715", `Delete node ${no}${kids ? ` and its ${kids} child node(s)` : ""}`, false, del, "del") : h("span", { class: "fne-btn ghost" }, "\u2715")
         );
         treeEl.append(row);
-        if (acts.length) {
+        {
           const tint = h("input", { type: "color", value: baseColor(acts) });
           tint.addEventListener("pointerdown", before);
           tint.addEventListener("input", () => {
@@ -31591,12 +31941,12 @@
                 { class: "fne-tools" },
                 btn(st.off ? "Disabled" : "Enabled", "Turn this node on/off in the preview", !st.off, () => toggle(no, "off")),
                 btn("Solo", "Show only this node (and its children) in the preview", st.solo, () => toggle(no, "solo")),
-                h("label", { class: "fne-tint", title: "Changes the hue of every colour in this node, keeping brightness and alpha" }, "Node colour ", tint),
+                acts.length ? h("label", { class: "fne-tint", title: "Changes the hue of every colour in this node, keeping brightness and alpha" }, "Node colour ", tint) : null,
                 del ? btn("Delete", "Delete this node and its children", false, del, "del") : null
               ),
               h("span", { class: "fne-sub" }, `${type} \xB7 ${path}${st.visible ? "" : " \xB7 hidden in preview"}`)
             ),
-            acts.map(actionPanel)
+            nodeBody(node)
           );
           (vis.solo.length && st.visible ? solo : rest).push(card);
         }
@@ -31606,24 +31956,158 @@
       if (solo.length) cardsEl.append(h("div", { class: "fne-sec" }, `Soloed (${solo.length})`), ...solo, ...rest.length ? [h("div", { class: "fne-sec" }, "Other nodes (hidden in preview)")] : []);
       cardsEl.append(...rest);
     }
-    function actionPanel(a) {
-      const t = ActionType[a.type], keys = keysOf(a);
-      const grid = h("div", { class: "fne-props" });
-      for (const k of showAll ? keys : MAIN_KEYS.filter((k2) => keys.includes(k2))) {
+    function nodeBody(node) {
+      const out = [];
+      if (!node.configs) {
+        if (mode === "all") for (const a of node.walkActions(false)) out.push(h("div", { class: "fne-act" }, h("div", { class: "fne-acthead" }, ActionType2[a.type] ?? String(a.type)), fieldGrid(a, "all")));
+        if (!out.length) out.push(h("div", { class: "fne-hint" }, "Root node."));
+        return out;
+      }
+      node.configs.forEach((c, ci) => {
+        if (node.configs.length > 1) out.push(h("div", { class: "fne-sec small" }, `State config ${ci}`));
+        for (const [slot, label, grp, types] of SLOTS) {
+          if (!(slot in c)) continue;
+          if (mode === "appearance" && grp !== "a" || mode === "behaviour" && grp === "a") continue;
+          out.push(slotPanel(c, slot, label, types));
+        }
+        if (mode !== "behaviour" && !("appearance" in c)) {
+          out.push(h(
+            "div",
+            { class: "fne-act" },
+            h("div", { class: "fne-acthead" }, "Appearance"),
+            h("div", { class: "fne-hint" }, `A ${NodeType2[node.type]} node has no appearance of its own: it spawns its child nodes.`),
+            btn("+ Add billboard child node", "Adds a Basic node with a BillboardEx (Add blend, faces the camera)", false, () => {
+              before();
+              const child = new BasicNode(), bb = new BillboardEx();
+              bb.blendMode = 4;
+              bb.orientation = 1;
+              child.configs[0].appearance = bb;
+              node.nodes.push(child);
+              changed();
+              render();
+            })
+          ));
+        }
+      });
+      return out;
+    }
+    function slotPanel(c, slot, label, types) {
+      const a = c[slot], t = ActionType2[a.type] ?? String(a.type);
+      const sel = h("select", { class: "fne-slotsel", disabled: types.length < 2 }, [.../* @__PURE__ */ new Set([t, ...types])].map((x) => h("option", { value: x }, x)));
+      sel.value = t;
+      sel.onchange = () => {
+        before();
+        c[slot] = newAction(sel.value);
+        if (sel.value === "BillboardEx") {
+          c[slot].blendMode = 4;
+          c[slot].orientation = 1;
+        }
+        changed();
+        render();
+      };
+      const head = h(
+        "div",
+        { class: "fne-acthead" },
+        label,
+        sel,
+        texOf(a) ? h("span", { class: "fne-hint" }, `s${String(texOf(a)).padStart(5, "0")}`) : null,
+        "blendMode" in a ? h("span", { class: "fne-hint" }, `blend ${BLEND[num(a.blendMode)] ?? num(a.blendMode)}`) : null
+      );
+      const wrap = h("div", { class: "fne-act" + (t === "None" ? " empty" : "") }, head);
+      if (t === "None") return wrap;
+      if (POST.has(t)) wrap.append(h("div", { class: "fne-hint" }, "Distortion / radial blur: no colour."));
+      wrap.append(fieldGrid(a, mode === "appearance" ? "main" : "all"));
+      return wrap;
+    }
+    function fieldGrid(a, which) {
+      const grid = h("div", { class: "fne-props" }), keys = keysOf(a);
+      for (const k of which === "all" ? keys : MAIN_KEYS.filter((k2) => keys.includes(k2))) {
         const v = a[k];
         if (k === "blendMode") grid.append(blendRow(a));
+        else if (ENUMS[k] && fxr_exports[ENUMS[k]] && typeof v === "number") grid.append(enumRow(a, k, fxr_exports[ENUMS[k]]));
         else if (/^(texture|layer[123]|mask|normalMap|model)$/.test(k) && isScalar(v) && !animated(v)) grid.append(intRow(a, k));
         else if (typeof v === "boolean") grid.append(boolRow(a, k));
         else if (isColor(v)) grid.append(colorRow(a, k));
         else if (isScalar(v)) grid.append(scalarRow(a, k));
+        else if (isVec(v)) grid.append(vecRow(a, k));
       }
-      return h(
-        "div",
-        { class: "fne-act" },
-        h("div", { class: "fne-acthead" }, t, texOf(a) ? ` \xB7 s${String(texOf(a)).padStart(5, "0")}` : "", "blendMode" in a ? ` \xB7 blend ${BLEND[num(a.blendMode)] ?? num(a.blendMode)}` : ""),
-        POST.has(t) ? h("div", { class: "fne-hint" }, "Distortion / radial blur: no colour.") : null,
-        grid
-      );
+      if (!grid.children.length) grid.append(h("div", { class: "fne-hint" }, "No editable fields."));
+      return grid;
+    }
+    function enumRow(a, k, E) {
+      const s = h("select", {}, Object.entries(E).filter(([, v]) => typeof v === "number").map(([n, v]) => h("option", { value: v }, `${v} ${n}`)));
+      s.value = String(a[k]);
+      if (s.value !== String(a[k])) {
+        s.append(h("option", { value: a[k] }, String(a[k])));
+        s.value = String(a[k]);
+      }
+      s.onchange = () => {
+        before();
+        a[k] = Number(s.value);
+        changed();
+      };
+      const r = prow(k);
+      r.append(s);
+      return r;
+    }
+    function vecRow(a, k) {
+      const v = a[k], r = prow(k + (animated(v) ? " (animated)" : ""));
+      const arr = Array.isArray(v) ? v : isProp(v) && !animated(v) && Array.isArray(v.value) ? v.value : null;
+      if (arr) {
+        const boxes = arr.map((x, i) => h("input", { type: "number", step: "any", class: "fne-num", value: +x.toFixed(4), title: "xyz"[i] }));
+        boxes.forEach((b) => {
+          b.onchange = () => {
+            before();
+            a[k] = boxes.map((e) => Number(e.value));
+            changed();
+          };
+        });
+        r.append(h("span", { class: "fne-vec" }, boxes));
+      } else r.append(keyEditor(a, k));
+      return r;
+    }
+    function keyEditor(a, k) {
+      const v = a[k];
+      if (!v?.keyframes) return h("span", { class: "fne-hint" }, "Random or special curve: edit it as JSON.");
+      const box = h("div", { class: "fne-keys" });
+      const draw = () => {
+        box.replaceChildren();
+        v.keyframes.forEach((kf, i) => {
+          const t = h("input", { type: "number", step: "any", class: "fne-num", value: +kf.position.toFixed(4), title: "Time (s)" });
+          t.onchange = () => {
+            before();
+            kf.position = Number(t.value);
+            changed();
+          };
+          const vals = Array.isArray(kf.value) ? kf.value : [kf.value];
+          const vb = vals.map((x, j) => {
+            const e = h("input", { type: "number", step: "any", class: "fne-num", value: +x.toFixed(4) });
+            e.onchange = () => {
+              before();
+              if (Array.isArray(kf.value)) kf.value[j] = Number(e.value);
+              else kf.value = Number(e.value);
+              changed();
+            };
+            return e;
+          });
+          box.append(h("div", { class: "fne-krow" }, "t", t, "\u2192", vb, btn("\u2715", "Remove this key", false, () => {
+            if (v.keyframes.length < 2) return;
+            before();
+            v.keyframes.splice(i, 1);
+            changed();
+            draw();
+          }, "del")));
+        });
+        box.append(btn("+ key", "Add a key after the last one", false, () => {
+          before();
+          const last = v.keyframes[v.keyframes.length - 1];
+          v.keyframes.push(new Keyframe(last.position + 0.1, Array.isArray(last.value) ? [...last.value] : last.value));
+          changed();
+          draw();
+        }));
+      };
+      draw();
+      return box;
     }
     const prow = (label, title) => h("div", { class: "fne-prow" }, h("span", { class: "fne-plabel", title: title || label }, label));
     function blendRow(a) {
@@ -31693,6 +32177,18 @@
           p ? now.scale(x / p) : a[k] = x;
         }
       }, 4));
+      if (anim && a[k].keyframes) {
+        let ed2 = null;
+        r.append(btn(`${a[k].keyframes.length} keys`, "Edit the keyframes of this curve", false, () => {
+          if (ed2) {
+            ed2.remove();
+            ed2 = null;
+          } else {
+            ed2 = keyEditor(a, k);
+            r.after(ed2);
+          }
+        }));
+      }
       return r;
     }
     function colorRow(a, k) {
@@ -31734,6 +32230,13 @@
       },
       get visibility() {
         return { off: [...vis.off], solo: [...vis.solo] };
+      },
+      get fieldMode() {
+        return mode;
+      },
+      set fieldMode(m) {
+        mode = m;
+        render();
       },
       setVisibility(v) {
         vis = { off: [...v.off ?? []], solo: [...v.solo ?? []] };
