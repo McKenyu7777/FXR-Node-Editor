@@ -1,5 +1,5 @@
 // fxr-node-editor.js
-// Per-node editor (every field editable with sliders, colour pickers, selects, keyframes),
+// Per-node editor (every field editable: drag-to-scrub numbers, colour pickers, selects, keyframe curves),
 // grouped into Appearance / Behaviour / All fields, and node isolation (Disable / Solo) for @cccode/fxr.
 // Only depends on @cccode/fxr. No framework.
 //
@@ -9,7 +9,8 @@
 //     onChange({ live }) {},        // called after a change; live=true while a slider is dragged
 //     onVisibilityChange(vis) {},   // Disable/Solo changed: vis = { off: [...], solo: [...] }
 //   })
-//   ed.setFXR(fxr); ed.render(); ed.visibility; ed.setVisibility({ off, solo }); ed.fieldMode = 'behaviour'
+//   opts.game: Game.EldenRing (default); decides which fields can be animated.
+//   ed.setFXR(fxr, game); ed.render(); ed.visibility; ed.setVisibility({ off, solo }); ed.fieldMode = 'behaviour'
 //   opts.fieldMode: 'appearance' (default) | 'behaviour' | 'all'
 //
 //   previewCopy(fxr, game, vis) -> a copy with hidden nodes made invisible, for the reloader.
@@ -22,11 +23,43 @@ const VISUAL = new Set(['PointSprite', 'Line', 'QuadLine', 'BillboardEx', 'Multi
   'Distortion', 'RadialBlur', 'PointLight', 'GPUStandardParticle', 'GPUStandardCorrectParticle', 'LightShaft', 'GPUSparkParticle',
   'GPUSparkCorrectParticle', 'Tracer', 'LensFlare', 'RichModel', 'SpotLight'])
 const POST = new Set(['Distortion', 'RadialBlur']) // no colour; node colour leaves them alone
-const MAIN_KEYS = ['blendMode', 'texture', 'layer1', 'layer2', 'layer3', 'mask', 'normalMap', 'model',
-  'color1', 'color2', 'color3', 'color4', 'color', 'layer1Color', 'layer2Color', 'layer3Color',
-  'rgbMultiplier', 'alphaMultiplier', 'rgbMultiplier2', 'alphaMultiplier2', 'intensity',
-  'bloom', 'bloomColor', 'bloomStrength', 'width', 'height', 'alphaFadeThreshold', 'alphaThreshold',
-  'diffuseColor', 'diffuseMultiplier', 'specularColor', 'specularMultiplier', 'radius', 'falloffExponent']
+// Appearance groups: [name, left column, right column, collapsible]
+const GROUPS = [
+  ['Texture', ['texture', 'layer1', 'layer2', 'layer3', 'mask', 'normalMap', 'model'], ['blendMode']],
+  ['Colour', ['color1', 'color2', 'color3', 'color4', 'color', 'layer1Color', 'layer2Color', 'layer3Color', 'diffuseColor', 'specularColor'],
+    ['rgbMultiplier', 'alphaMultiplier', 'rgbMultiplier2', 'alphaMultiplier2', 'intensity', 'diffuseMultiplier', 'specularMultiplier']],
+  ['Glow', ['bloomColor'], ['bloom', 'bloomStrength']],
+  ['Size', ['width', 'radius'], ['height', 'falloffExponent']],
+  ['Edges & lighting', ['lighting', 'shadowDarkness', 'unk_ds3_f2_10', 'specular', 'glossiness'], ['alphaThreshold', 'alphaFadeThreshold', 'depthBlend', 'unkDepthBlend1', 'unkDepthBlend2'], true],
+]
+// hover tips on field names
+const HINTS = { rgbMultiplier: 'Brightness. Painted textures on Normal blend usually need 20-50 in game (tone mapping darkens them)',
+  alphaMultiplier: 'Opacity multiplier', blendMode: 'Normal (2) draws the texture as painted, black included. Add (4) only brightens, so black is invisible',
+  lighting: '-1 Unlit: scene light does not touch it. 0 Lit. -2 Lit with extra light', shadowDarkness: 'How dark shadows make it. Vanilla painted textures use 0',
+  unk_ds3_f2_10: 'Unknown. Vanilla painted-texture billboards use 2', depthBlend: 'Soft edges where it meets geometry',
+  unkDepthBlend1: 'Soft edge distance', specular: 'Specular highlight (lit only)', glossiness: 'Gloss (lit only)',
+  bloom: 'Glow around bright parts', bloomColor: 'Bloom tint, multiplied by the particle colour', alphaThreshold: 'Pixels below this alpha (0-255) are cut' }
+// keyframe curves
+const CURVES = [['Stepped', 'Stepped (jumps)'], ['Linear', 'Linear'], ['Hermite', 'Hermite (smooth)'], ['Bezier', 'Bezier']]
+const curveName = v => ({ 3: 'Stepped', 4: 'Linear', 5: 'Bezier', 6: 'Hermite' })[v.function] ?? 'Linear'
+const compNames = n => n === 4 ? ['r', 'g', 'b', 'a'] : n === 3 ? ['x', 'y', 'z'] : n === 2 ? ['x', 'y'] : ['value']
+const cloneVal = x => Array.isArray(x) ? [...x] : x
+const zeroLike = x => Array.isArray(x) ? x.map(() => 0) : 0
+const fmt = (x, d) => String(+Number(x).toFixed(d))
+function makeKey(curve, pos, val, old) {
+  if (curve === 'Hermite') return new L.HermiteKeyframe(pos, cloneVal(val), cloneVal(old?.t1 ?? zeroLike(val)), cloneVal(old?.t2 ?? zeroLike(val)))
+  if (curve === 'Bezier') return new L.BezierKeyframe(pos, cloneVal(val), cloneVal(old?.p1 ?? val), cloneVal(old?.p2 ?? val))
+  return new L.Keyframe(pos, cloneVal(val))
+}
+function makeCurve(curve, loop, keys, modifiers) {
+  const P = { Stepped: L.SteppedProperty, Linear: L.LinearProperty, Hermite: L.HermiteProperty, Bezier: L.BezierProperty }[curve]
+  const p = new P(loop, keys.map(kf => makeKey(curve, kf.position, kf.value, kf)))
+  if (modifiers?.length) p.modifiers = modifiers
+  return p
+}
+const OPEN = new WeakMap() // action -> field names whose key editor stays open across re-renders
+const isOpen = (a, k) => OPEN.get(a)?.has(k)
+const setOpen = (a, k, on) => { let s = OPEN.get(a); if (!s) OPEN.set(a, s = new Set()); on ? s.add(k) : s.delete(k) }
 const BLEND = { 0: '0 Unk0 (Add-like)', 1: '1 Source', 2: '2 Normal', 3: '3 Multiply', 4: '4 Add', 5: '5 Subtract', 6: '6 Unk6 (Normal-like)', 7: '7 Unk7 (Add-like)' }
 
 const num = v => (v && typeof v === 'object' && 'value' in v && !Array.isArray(v.value)) ? v.value : v
@@ -40,7 +73,6 @@ const colorPeak = (v, chan) => {
   if (Array.isArray(v)) return chan === 'a' ? v[3] : Math.max(v[0], v[1], v[2])
   try { const m = v.max(); return chan === 'a' ? m[3] : Math.max(m[0], m[1], m[2]) } catch { return 1 }
 }
-const niceMax = v => { const m = Math.max(1, Math.abs(v) * 3); const p = Math.pow(10, Math.floor(Math.log10(m))); return Math.ceil(m / p) * p }
 const keysOf = a => { let j; try { j = a.toJSON() } catch { return [] } return Object.keys(j.properties ?? j).filter(k => k !== 'type' && k in a) }
 const texOf = a => num(a.texture ?? a.layer1 ?? 0)
 const isVec = v => (Array.isArray(v) && (v.length === 2 || v.length === 3) && v.every(x => typeof x === 'number')) || (isProp(v) && (v.componentCount === 2 || v.componentCount === 3))
@@ -63,7 +95,7 @@ const SLOTS = [
   ['emissionAudio', 'Emission sound', 'b', ['None', 'EmissionSound']],
   ['appearance', 'Appearance', 'a', ['None', 'BillboardEx', 'MultiTextureBillboardEx', 'PointSprite', 'Line', 'QuadLine', 'Model', 'RichModel', 'Tracer', 'LegacyTracer', 'Distortion', 'RadialBlur', 'PointLight', 'SpotLight', 'LensFlare', 'LightShaft', 'GPUStandardParticle', 'GPUStandardCorrectParticle', 'GPUSparkParticle', 'GPUSparkCorrectParticle']],
 ]
-const ENUMS = { attachment: 'AttachMode', orientation: 'OrientationMode', direction: 'InitialDirection' } // shown as dropdowns
+const ENUMS = { attachment: 'AttachMode', orientation: 'OrientationMode', direction: 'InitialDirection', lighting: 'LightingMode' } // shown as dropdowns
 const FIELD_MODES = [['appearance', 'Appearance', 'Texture, blend, colours, size: how it looks'],
   ['behaviour', 'Behaviour', 'Lifetime, emitter, spawn area, position, movement, speed, scale: how it behaves'],
   ['all', 'All fields', 'Every field of every action, unknown ones included']]
@@ -114,7 +146,7 @@ export function previewCopy(fxr, game, vis) {
 
 // ------------------------------------------------------------------ editor UI
 export function mountNodeEditor(container, opts = {}) {
-  let fxr = opts.fxr, vis = { off: [], solo: [] }, mode = opts.fieldMode ?? 'appearance'
+  let fxr = opts.fxr, vis = { off: [], solo: [] }, mode = opts.fieldMode ?? 'appearance', game = opts.game ?? L.Game.EldenRing, advOpen = false
   const before = () => opts.onBeforeEdit?.()
   const changed = live => opts.onChange?.({ live: !!live })
   const visChanged = () => { opts.onVisibilityChange?.({ off: [...vis.off], solo: [...vis.solo] }); render() }
@@ -234,127 +266,228 @@ export function mountNodeEditor(container, opts = {}) {
     const wrap = h('div', { class: 'fne-act' + (t === 'None' ? ' empty' : '') }, head)
     if (t === 'None') return wrap
     if (POST.has(t)) wrap.append(h('div', { class: 'fne-hint' }, 'Distortion / radial blur: no colour.'))
+    if (t === 'StaticNodeTransform' || t === 'RandomNodeTransform') {
+      const tip = h('div', { class: 'fne-hint' }, `${t} values are fixed and cannot take keyframes. To move the node over time, use NodeTranslation in Node movement. `)
+      if (slot === 'nodeTransform' && 'nodeMovement' in c && ActionType[c.nodeMovement.type] === 'None')
+        tip.append(btn('+ Animate position', 'Sets Node movement to NodeTranslation with a 2-key curve that starts at this offset; the offset here becomes 0', false, () => {
+          before()
+          const off = Array.isArray(a.offset) ? [...a.offset] : [0, 0, 0], nt = new L.NodeTranslation()
+          nt.translation = makeCurve('Linear', false, [{ position: 0, value: off }, { position: 1, value: [...off] }])
+          c.nodeMovement = nt; a.offset = [0, 0, 0]; setOpen(nt, 'translation', true); changed(); render()
+        }))
+      wrap.append(tip)
+    }
     wrap.append(fieldGrid(a, mode === 'appearance' ? 'main' : 'all'))
     return wrap
   }
+  // ---------------------------------------------------------------- fields
+  // Appearance mode: fields in groups, each with a left column (colours, textures, primary values)
+  // and a right column (multipliers, blend, toggles). The columns stack when the panel is narrow.
+  function fieldRow(a, k) {
+    const v = a[k]
+    if (k === 'blendMode') return blendRow(a)
+    if (ENUMS[k] && L[ENUMS[k]] && typeof v === 'number') return enumRow(a, k, L[ENUMS[k]])
+    if (/^(texture|layer[123]|mask|normalMap|model)$/.test(k) && isScalar(v) && !animated(v)) return intRow(a, k)
+    if (typeof v === 'boolean') return boolRow(a, k)
+    if (isColor(v)) return colorRow(a, k)
+    if (isScalar(v)) return scalarRow(a, k)
+    if (isVec(v)) return vecRow(a, k)
+    return null
+  }
   function fieldGrid(a, which) {
-    const grid = h('div', { class: 'fne-props' }), keys = keysOf(a)
-    for (const k of which === 'all' ? keys : MAIN_KEYS.filter(k => keys.includes(k))) {
-      const v = a[k]
-      if (k === 'blendMode') grid.append(blendRow(a))
-      else if (ENUMS[k] && L[ENUMS[k]] && typeof v === 'number') grid.append(enumRow(a, k, L[ENUMS[k]]))
-      else if (/^(texture|layer[123]|mask|normalMap|model)$/.test(k) && isScalar(v) && !animated(v)) grid.append(intRow(a, k))
-      else if (typeof v === 'boolean') grid.append(boolRow(a, k))
-      else if (isColor(v)) grid.append(colorRow(a, k))
-      else if (isScalar(v)) grid.append(scalarRow(a, k))
-      else if (isVec(v)) grid.append(vecRow(a, k))
+    const keys = keysOf(a)
+    if (which === 'all') {
+      const grid = h('div', { class: 'fne-props' })
+      for (const k of keys) { const r = fieldRow(a, k); if (r) grid.append(r) }
+      if (!grid.children.length) grid.append(h('div', { class: 'fne-hint' }, 'No editable fields.'))
+      return grid
     }
-    if (!grid.children.length) grid.append(h('div', { class: 'fne-hint' }, 'No editable fields.'))
-    return grid
+    const box = h('div', { class: 'fne-groups' })
+    for (const [name, left, right, adv] of GROUPS) {
+      const mk = list => list.filter(k => keys.includes(k)).map(k => fieldRow(a, k)).filter(Boolean)
+      const Lc = mk(left), Rc = mk(right)
+      if (!Lc.length && !Rc.length) continue
+      const cols = h('div', { class: 'fne-cols' }, h('div', { class: 'fne-col' }, Lc), Rc.length ? h('div', { class: 'fne-col' }, Rc) : null)
+      if (adv) {
+        const d = h('details', { class: 'fne-group adv' }, h('summary', {}, name), cols)
+        d.open = advOpen; d.addEventListener('toggle', () => { advOpen = d.open })
+        box.append(d)
+      } else box.append(h('div', { class: 'fne-group' }, h('div', { class: 'fne-ghead' }, name), cols))
+    }
+    if (!box.children.length) box.append(h('div', { class: 'fne-hint' }, 'No editable fields.'))
+    return box
+  }
+  // Number box: type a value, or drag left/right to scrub (Shift = fine, Ctrl = coarse). Arrow keys step it.
+  function dragNum(value, { onInput, onStart, onCommit, digits = 3, cls = '', title = '' } = {}) {
+    const i = h('input', { type: 'text', inputmode: 'decimal', class: 'fne-dnum ' + cls, value: fmt(value, digits), title: title || 'Type a value, or drag left/right to change it (Shift = fine)' })
+    let x0 = null, v0 = 0, moved = false, cur = value
+    const set = x => { cur = x; i.value = fmt(x, digits) }
+    i.addEventListener('pointerdown', e => {
+      if (document.activeElement === i) return
+      e.preventDefault(); x0 = e.clientX; v0 = Number(i.value) || 0; moved = false; i.setPointerCapture(e.pointerId)
+    })
+    i.addEventListener('pointermove', e => {
+      if (x0 == null) return
+      const dx = e.clientX - x0
+      if (!moved && Math.abs(dx) < 3) return
+      if (!moved) { moved = true; onStart?.(); i.classList.add('drag') }
+      const x = v0 + dx * Math.max(Math.abs(v0), 1) * 0.01 * (e.shiftKey ? 0.1 : e.ctrlKey ? 10 : 1)
+      set(x); onInput?.(x, true)
+    })
+    const end = () => { if (x0 == null) return; x0 = null; i.classList.remove('drag'); if (moved) onCommit?.(cur); else { i.focus(); i.select() } }
+    i.addEventListener('pointerup', end); i.addEventListener('pointercancel', end)
+    const commit = () => { const x = Number(i.value); if (!Number.isFinite(x)) { i.value = fmt(cur, digits); return } onStart?.(); set(x); onInput?.(x, false); onCommit?.(x) }
+    i.addEventListener('keydown', e => {
+      if (e.key === 'Enter') i.blur()
+      else if (e.key === 'Escape') { i.value = fmt(cur, digits); i.blur() }
+      else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); const st = (e.shiftKey ? 0.01 : e.ctrlKey ? 1 : 0.1) * (e.key === 'ArrowUp' ? 1 : -1); i.value = fmt((Number(i.value) || 0) + st, digits); commit() }
+    })
+    i.addEventListener('change', commit)
+    i.setValue = set
+    return i
+  }
+  const commitDone = () => changed()
+  function prow(k, title, ...ctl) {
+    const tip = [HINTS[k], title].filter(Boolean).join('\n')
+    return h('div', { class: 'fne-prow' }, h('span', { class: 'fne-plabel', title: tip || k }, k, HINTS[k] ? h('span', { class: 'fne-qi' }, '?') : null), h('span', { class: 'fne-ctl' }, ...ctl))
   }
   function enumRow(a, k, E) {
-    const s = h('select', {}, Object.entries(E).filter(([, v]) => typeof v === 'number').map(([n, v]) => h('option', { value: v }, `${v} ${n}`)))
+    const s = h('select', {}, Object.entries(E).filter(([, v]) => typeof v === 'number').map(([n, v]) => h('option', { value: v }, `${n} (${v})`)))
     s.value = String(a[k]); if (s.value !== String(a[k])) { s.append(h('option', { value: a[k] }, String(a[k]))); s.value = String(a[k]) }
     s.onchange = () => { before(); a[k] = Number(s.value); changed() }
-    const r = prow(k); r.append(s); return r
+    return prow(k, null, s)
   }
-  function vecRow(a, k) {
-    const v = a[k], r = prow(k + (animated(v) ? ' (animated)' : ''))
-    const arr = Array.isArray(v) ? v : (isProp(v) && !animated(v) && Array.isArray(v.value) ? v.value : null)
-    if (arr) {
-      const boxes = arr.map((x, i) => h('input', { type: 'number', step: 'any', class: 'fne-num', value: +x.toFixed(4), title: 'xyz'[i] }))
-      boxes.forEach(b => { b.onchange = () => { before(); a[k] = boxes.map(e => Number(e.value)); changed() } })
-      r.append(h('span', { class: 'fne-vec' }, boxes))
-    } else r.append(keyEditor(a, k))
-    return r
-  }
-  // Keyframes of an animated value: each time and value editable, keys can be added and removed
-  function keyEditor(a, k) {
-    const v = a[k]
-    if (!v?.keyframes) return h('span', { class: 'fne-hint' }, 'Random or special curve: edit it as JSON.')
-    const box = h('div', { class: 'fne-keys' })
-    const draw = () => {
-      box.replaceChildren()
-      v.keyframes.forEach((kf, i) => {
-        const t = h('input', { type: 'number', step: 'any', class: 'fne-num', value: +kf.position.toFixed(4), title: 'Time (s)' })
-        t.onchange = () => { before(); kf.position = Number(t.value); changed() }
-        const vals = Array.isArray(kf.value) ? kf.value : [kf.value]
-        const vb = vals.map((x, j) => { const e = h('input', { type: 'number', step: 'any', class: 'fne-num', value: +x.toFixed(4) }); e.onchange = () => { before(); if (Array.isArray(kf.value)) kf.value[j] = Number(e.value); else kf.value = Number(e.value); changed() }; return e })
-        box.append(h('div', { class: 'fne-krow' }, 't', t, '→', vb, btn('✕', 'Remove this key', false, () => { if (v.keyframes.length < 2) return; before(); v.keyframes.splice(i, 1); changed(); draw() }, 'del')))
-      })
-      box.append(btn('+ key', 'Add a key after the last one', false, () => {
-        before(); const last = v.keyframes[v.keyframes.length - 1]
-        v.keyframes.push(new L.Keyframe(last.position + 0.1, Array.isArray(last.value) ? [...last.value] : last.value)); changed(); draw()
-      }))
-    }
-    draw(); return box
-  }
-  const prow = (label, title) => h('div', { class: 'fne-prow' }, h('span', { class: 'fne-plabel', title: title || label }, label))
   function blendRow(a) {
     const s = h('select', {}, Object.entries(BLEND).map(([v, t]) => h('option', { value: v }, t))); s.value = String(num(a.blendMode))
     s.onchange = () => { before(); a.blendMode = Number(s.value); changed(); render() }
-    const r = prow('blendMode'); r.append(s); return r
+    return prow('blendMode', null, s)
   }
   function intRow(a, k) {
-    const i = h('input', { type: 'number', value: num(a[k]), class: 'fne-num wide' })
-    i.onchange = () => { before(); a[k] = Number(i.value); changed(); render() }
-    const r = prow(k); r.append(i); return r
+    const i = h('input', { type: 'text', inputmode: 'numeric', value: num(a[k]), class: 'fne-dnum id' })
+    i.onchange = () => { const x = parseInt(i.value); if (!Number.isFinite(x)) { i.value = num(a[k]); return } before(); a[k] = x; changed(); render() }
+    const tex = /^(texture|layer[123]|mask|normalMap)$/.test(k) && num(a[k]) ? h('span', { class: 'fne-hint fne-mono' }, `s${String(num(a[k])).padStart(5, '0')}`) : null
+    return prow(k, null, i, tex)
   }
   function boolRow(a, k) {
     const c = h('input', { type: 'checkbox', checked: a[k] }); c.onchange = () => { before(); a[k] = c.checked; changed() }
-    const r = prow(k); r.append(c); return r
-  }
-  // slider + number box; animated values are scaled as a whole curve, the slider shows the peak
-  function slider(cur, apply, digits) {
-    const range = h('input', { type: 'range', min: Math.min(0, cur), max: niceMax(cur), step: 'any', value: cur })
-    const box = h('input', { type: 'number', step: 'any', class: 'fne-num', value: +cur.toFixed(digits) })
-    range.addEventListener('pointerdown', before)
-    range.addEventListener('change', () => changed())
-    range.oninput = () => { apply(Number(range.value)); box.value = +Number(range.value).toFixed(digits); changed(true) }
-    box.onchange = () => { before(); const x = Number(box.value); if (x > Number(range.max)) range.max = niceMax(x); range.value = x; apply(x); changed() }
-    return [range, box]
+    return prow(k, null, h('label', { class: 'fne-switch' }, c, h('span', {})))
   }
   function scalarRow(a, k) {
-    const anim = animated(a[k])
-    const r = prow(k + (anim ? ' (animated, peak)' : ''), anim ? 'Animated: the slider scales the whole curve and shows its peak.' : k)
-    r.append(...slider(peakOf(a[k]), x => {
-      const now = a[k]
-      if (!isProp(now)) a[k] = x; else { const p = peakOf(now); p ? now.scale(x / p) : (a[k] = x) }
-    }, 4))
-    if (anim && a[k].keyframes) {
-      let ed = null
-      r.append(btn(`${a[k].keyframes.length} keys`, 'Edit the keyframes of this curve', false, () => { if (ed) { ed.remove(); ed = null } else { ed = keyEditor(a, k); r.after(ed) } }))
-    }
+    const v = a[k], anim = animated(v)
+    const apply = x => { const now = a[k]; if (!isProp(now)) a[k] = x; else { const p = peakOf(now); p ? now.scale(x / p) : (a[k] = x) } }
+    const d = dragNum(peakOf(v), { onStart: before, onInput: (x, dr) => { apply(x); changed(dr) }, onCommit: commitDone,
+      title: anim ? 'Peak of a curve: changing it scales the whole curve. Type or drag.' : '' })
+    const r = prow(k, anim ? 'Changes over time; the number is the peak and scales the whole curve.' : null, d)
+    const cb = curveBtn(a, k, r); if (cb) r.lastChild.append(cb)
     return r
   }
   function colorRow(a, k) {
-    const anim = animated(a[k])
-    const r = prow(k + (anim ? ' (animated)' : ''), anim ? 'Animated colour: the sliders scale every keyframe.' : k)
-    const pick = h('input', { type: 'color', value: toHex(colorAt0(a[k])) })
+    const v = a[k], anim = animated(v)
+    const pick = h('input', { type: 'color', class: 'fne-swatch', value: toHex(colorAt0(v)), title: anim ? 'Pick a hue (keeps the alpha curve)' : 'Pick a colour' })
+    const part = (label, chan, tip) => {
+      const apply = x => {
+        const now = a[k], p = colorPeak(now, chan)
+        if (Array.isArray(now)) {
+          if (chan === 'a') a[k] = [now[0], now[1], now[2], x]
+          else { const f = p ? x / p : 0; a[k] = p ? [now[0] * f, now[1] * f, now[2] * f, now[3]] : [x, x, x, now[3]] }
+        } else if (p) { const f = x / p; now.scale(chan === 'a' ? [1, 1, 1, f] : [f, f, f, 1]) }
+        else now.add(chan === 'a' ? [0, 0, 0, x] : [x, x, x, 0])
+        if (chan === 'rgb') pick.value = toHex(colorAt0(a[k]))
+      }
+      return h('span', { class: 'fne-cpart' }, h('i', {}, label), dragNum(colorPeak(v, chan), { onStart: before, onInput: (x, dr) => { apply(x); changed(dr) }, onCommit: commitDone, title: tip }))
+    }
+    const br = part('B', 'rgb', 'Brightness of this colour (can go above 1). Type or drag.'), al = part('A', 'a', 'Alpha of this colour. Type or drag.')
     pick.addEventListener('pointerdown', before)
     pick.addEventListener('change', () => changed())
     pick.oninput = () => {
       const rgb = fromHex(pick.value), now = a[k]
       if (Array.isArray(now)) a[k] = [...rgb, now[3]]; else now.scale([0, 0, 0, 1]).add([...rgb, 0])
-      changed(true)
+      br.querySelector('input').setValue(colorPeak(a[k], 'rgb')); changed(true)
     }
-    const part = (label, chan) => h('span', { class: 'fne-sub2' }, label, ...slider(colorPeak(a[k], chan), x => {
-      const now = a[k], p = colorPeak(now, chan)
-      if (Array.isArray(now)) {
-        if (chan === 'a') a[k] = [now[0], now[1], now[2], x]
-        else { const f = p ? x / p : 0; a[k] = p ? [now[0] * f, now[1] * f, now[2] * f, now[3]] : [x, x, x, now[3]] }
-      } else if (p) { const f = x / p; now.scale(chan === 'a' ? [1, 1, 1, f] : [f, f, f, 1]) }
-      else now.add(chan === 'a' ? [0, 0, 0, x] : [x, x, x, 0])
-      if (chan === 'rgb') pick.value = toHex(colorAt0(a[k]))
-    }, 3))
-    r.append(pick, part('brightness', 'rgb'), part('alpha', 'a'))
+    const r = prow(k, anim ? 'Animated colour: B and A scale every keyframe.' : null, pick, br, al)
+    const cb = curveBtn(a, k, r); if (cb) r.lastChild.append(cb)
     return r
+  }
+  function vecRow(a, k) {
+    const v = a[k]
+    const arr = Array.isArray(v) ? v : (isProp(v) && !animated(v) && Array.isArray(v.value) ? v.value : null)
+    let r
+    if (arr) {
+      const boxes = arr.map((x, i) => dragNum(x, { title: 'xyz'[i] + ': type or drag', onStart: before, onCommit: commitDone,
+        onInput: (_, dr) => { const nv = boxes.map(e => Number(e.value)); if (Array.isArray(a[k])) a[k] = nv; else a[k].value = nv; changed(dr) } }))
+      r = prow(k, null, h('span', { class: 'fne-vec' }, boxes.map((b, i) => h('span', { class: 'fne-axis' }, h('i', {}, 'xyz'[i]), b))))
+    } else r = prow(k, null, h('span', { class: 'fne-badge' }, 'animated'))
+    const cb = curveBtn(a, k, r); if (cb) r.lastChild.append(cb)
+    return r
+  }
+
+  // ---------------------------------------------------------------- keyframes
+  // "+" on any field the game can animate turns it into a 2-key curve; the curve button opens the key editor.
+  function canAnimate(a, k) {
+    if (/^(texture|blendMode|layer[123]|mask)$/.test(k)) return false
+    try { const d = L.getActionGameData(a.type, game); return [...d.properties1, ...d.properties2].includes(k) } catch { return false }
+  }
+  function animate(a, k) {
+    const v = a[k], val = isProp(v) ? cloneVal(v.value) : cloneVal(v)
+    before()
+    a[k] = makeCurve('Linear', false, [{ position: 0, value: val }, { position: 1, value: cloneVal(val) }], isProp(v) ? v.modifiers : null)
+    setOpen(a, k, true); changed(); render()
+  }
+  function curveBtn(a, k, r) {
+    const v = a[k]
+    if (!animated(v)) {
+      if (!canAnimate(a, k)) return null
+      return btn('+ curve', 'Animate: turn this value into keyframes (starts with 2 keys, at 0 s and 1 s)', false, () => animate(a, k), 'fne-addk')
+    }
+    if (!v.keyframes) return h('span', { class: 'fne-badge', title: 'Random or special curve: edit it as JSON' }, 'random')
+    let ed = null
+    const tg = btn(`curve · ${v.keyframes.length} keys`, `${curveName(v)} curve with ${v.keyframes.length} keys. Click to edit.`, false, () => {
+      if (ed) { ed.remove(); ed = null; tg.classList.remove('on'); setOpen(a, k, false) } else open()
+    })
+    const open = () => { ed = keyEditor(a, k); r.after(ed); tg.classList.add('on'); setOpen(a, k, true) }
+    if (isOpen(a, k)) queueMicrotask(open)
+    return tg
+  }
+  function keyEditor(a, k) {
+    const v = a[k]
+    if (!v?.keyframes) return h('div', { class: 'fne-keys' }, h('span', { class: 'fne-hint' }, 'Random or special curve: edit it as JSON.'))
+    const n = Array.isArray(v.keyframes[0]?.value) ? v.keyframes[0].value.length : 1
+    const box = h('div', { class: 'fne-keys' })
+    const draw = () => {
+      box.replaceChildren()
+      const cur = curveName(v)
+      const sel = h('select', { title: 'How the value moves between keys' }, CURVES.map(([c, t]) => h('option', { value: c }, t)))
+      sel.value = cur
+      sel.onchange = () => { before(); a[k] = makeCurve(sel.value, v.loop, v.keyframes, v.modifiers); setOpen(a, k, true); changed(); render() }
+      const loop = h('input', { type: 'checkbox', checked: !!v.loop }); loop.onchange = () => { before(); v.loop = loop.checked; changed() }
+      box.append(h('div', { class: 'fne-khead' }, 'Curve', sel,
+        h('label', { class: 'fne-kloop', title: 'Repeat the curve for as long as the effect lives' }, h('span', { class: 'fne-switch' }, loop, h('span', {})), 'loop'),
+        btn('Make static', 'Remove the animation and keep the first key as a fixed value', false, () => { before(); a[k] = cloneVal(v.keyframes[0].value); setOpen(a, k, false); changed(); render() })))
+      const extra = cur === 'Hermite' ? 'tangents kept' : cur === 'Bezier' ? 'control points kept' : ''
+      box.append(h('div', { class: 'fne-krow fne-kcols' }, h('span', { class: 'fne-ki' }), h('span', { class: 'fne-kt' }, 'time (s)'), h('span', { class: 'fne-karrow' }),
+        ...compNames(n).map(c => h('span', { class: 'fne-kc' }, c)), h('span', { class: 'fne-kx' }, extra)))
+      v.keyframes.forEach((kf, i) => {
+        const t = dragNum(kf.position, { cls: 'fne-kt', title: 'Time in seconds. Type or drag.', onStart: before, onCommit: commitDone, onInput: (x, dr) => { kf.position = Math.max(0, x); changed(dr) } })
+        const vals = Array.isArray(kf.value) ? kf.value : [kf.value]
+        const vb = vals.map((x, j) => dragNum(x, { cls: 'fne-kc', title: compNames(n)[j] + ': type or drag', onStart: before, onCommit: commitDone,
+          onInput: (y, dr) => { if (Array.isArray(kf.value)) kf.value[j] = y; else kf.value = y; changed(dr) } }))
+        const del = btn('✕', v.keyframes.length < 3 ? 'A curve needs at least 2 keys' : 'Remove this key', false, () => { if (v.keyframes.length < 3) return; before(); v.keyframes.splice(i, 1); changed(); draw() }, 'del')
+        del.disabled = v.keyframes.length < 3
+        box.append(h('div', { class: 'fne-krow' }, h('span', { class: 'fne-ki' }, `${i + 1}`), t, h('span', { class: 'fne-karrow' }, '→'), ...vb, del))
+      })
+      box.append(btn('+ key', 'Add a key 0.1 s after the last one, with the same value', false, () => {
+        before(); const last = v.keyframes[v.keyframes.length - 1]; v.keyframes.push(makeKey(cur, last.position + 0.1, last.value, last)); changed(); draw()
+      }))
+    }
+    draw(); return box
   }
 
   render()
   return {
     render,
-    setFXR(f) { fxr = f; vis = { off: [], solo: [] }; render() },
+    setFXR(f, g) { fxr = f; if (g != null) game = g; vis = { off: [], solo: [] }; render() },
+    get game() { return game },
+    set game(g) { game = g; render() },
     get visibility() { return { off: [...vis.off], solo: [...vis.solo] } },
     get fieldMode() { return mode },
     set fieldMode(m) { mode = m; render() },

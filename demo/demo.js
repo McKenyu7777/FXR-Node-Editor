@@ -10,7 +10,7 @@ const ed = mountNodeEditor(document.getElementById('editor'), {
 })
 document.getElementById('open').onchange = async e => {
   const f = e.target.files[0]; name = f.name
-  game = Number(document.getElementById('game').value); fxr = FXR.read(await f.arrayBuffer(), game); ed.setFXR(fxr)
+  game = Number(document.getElementById('game').value); fxr = FXR.read(await f.arrayBuffer(), game); ed.setFXR(fxr, game)
 }
 document.getElementById('undo').onclick = () => { if (undo.length) { fxr = FXR.read(undo.pop(), game); const v = ed.visibility; ed.setFXR(fxr); ed.setVisibility(v) } }
 const save = (buf, n) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buf])); a.download = n; a.click() }

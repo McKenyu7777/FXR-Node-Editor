@@ -5,17 +5,17 @@
 This covers two features I'd like to see in FXR Playground:
 
 1. **Node editor.** Every node gets a card, including nodes that don't draw anything, like Node Emitters. Every field can be edited:
-   - numbers have a slider and a number box
-   - colours have a picker with brightness and alpha sliders
-   - enums have dropdowns
+   - numbers are boxes you can type in or drag left/right to scrub (Shift = fine, Ctrl = coarse, arrow keys step)
+   - colours have a swatch plus B (brightness) and A (alpha) boxes
+   - enums have dropdowns, booleans are toggles
    - vectors have x/y/z boxes
-   - animated curves have a keyframe list
-   - booleans have checkboxes
+   - any field the game can animate has a **+ curve** button that turns it into keyframes
+   - animated curves have a key editor: curve type (Stepped, Linear, Hermite, Bezier), loop, and time/value columns
 
    The fields are grouped into **Appearance**, **Behaviour** and **All fields**.
 2. **Node isolation.** **Disable** and **Solo** hide nodes in the live game preview without changing the file.
 
-Everything is in one file, `src/fxr-node-editor.js` (about 360 lines), plus `src/fxr-node-editor.css`. The only dependency is `@cccode/fxr`. There is no framework.
+Everything is in one file, `src/fxr-node-editor.js` (about 520 lines), plus `src/fxr-node-editor.css`. The only dependency is `@cccode/fxr`. There is no framework.
 
 ## Try it
 Open `demo/index.html` in Chrome, pick the game, and open an .fxr. You can edit nodes, use Undo, and download either the edited FXR or the "preview copy" (what Disable/Solo would send to the game).
@@ -34,7 +34,14 @@ Open `demo/index.html` in Chrome, pick the game, and open an .fxr. You can edit 
 ### Node cards (right)
 - Every node has a card. The card shows the node's config slots in order (`SLOTS` in the code), and each slot is one panel.
 - **Fields** filter at the top:
-  - **Appearance** shows only the appearance slot, and only its main fields: blendMode, textures, colours, multipliers, bloom, width/height and alpha thresholds. The `MAIN_KEYS` list sets which fields count as main.
+  - **Appearance** shows only the appearance slot, with its main fields in groups (`GROUPS` in the code):
+    - **Texture:** texture, normalMap (left) and blendMode (right)
+    - **Colour:** color1-3 (left) and rgbMultiplier, alphaMultiplier (right)
+    - **Glow:** bloomColor and bloom
+    - **Size:** width and height
+    - **Edges & lighting** (folds away): lighting, shadowDarkness, unk_ds3_f2_10, specular, glossiness, alpha thresholds, depth blend
+
+    Each group has a left and a right column that stack into one when the panel is narrow (about half a screen). Field names are the real @cccode/fxr names; hovering a name with a **?** shows a short tip.
   - **Behaviour** shows every other slot with all of its fields. That covers:
     - node and particle lifetime: duration, delay, attachment
     - node transform: offset, rotation
@@ -52,12 +59,18 @@ Open `demo/index.html` in Chrome, pick the game, and open an .fxr. You can edit 
   - Particle movement None → ParticleAccelerationRandomTurns adds wandering motion.
 - **Node Emitter nodes:** they have no appearance slot, because they spawn their child nodes. Their card has **+ Add billboard child node**, which adds a Basic node with a BillboardEx that uses Add blend and faces the camera.
 - **Field types:**
-  - `attachment`, `orientation` and `direction` are dropdowns that list the enum names from @cccode/fxr.
+  - `attachment`, `orientation`, `direction` and `lighting` are dropdowns that list the enum names from @cccode/fxr.
   - Vectors such as `offset` and `rotation` get x/y/z number boxes.
 - **Animated values:**
-  - The slider shows the peak, and moving it scales the whole curve with `Property.scale()`, so the shape stays the same.
-  - The **N keys** button opens the keyframe list, where you can edit each time and value, add a key or remove one.
+  - The number shows the peak, and changing it scales the whole curve with `Property.scale()`, so the shape stays the same.
+  - **+ curve** appears on every field that is a property for the chosen game (from `getActionGameData(type, game)`), except texture and blend IDs. It turns the value into a Linear curve with keys at 0 s and 1 s.
+  - The **curve · N keys** button opens the key editor:
+    - **Curve** type: Stepped (jumps), Linear, Hermite (smooth) or Bezier. Switching keeps the keys; Hermite tangents and Bezier control points are kept but not edited here.
+    - **loop** repeats the curve; **Make static** turns it back into a fixed value (the first key).
+    - Columns are labelled **time (s)** and the value parts (r g b a, x y z or value). Keys are numbered; a curve keeps at least 2.
+  - The key editor stays open when the card re-renders.
   - Random or special curves with no keyframes point you to the JSON.
+- **StaticNodeTransform / RandomNodeTransform** offset and rotation are fixed fields in the format, so they can't take keyframes. Their panel has **+ Animate position**, which moves the offset into a NodeTranslation curve in Node movement (only when Node movement is empty).
 - **Colours:** brightness is the HDR peak of RGB, so values above 1 are kept. Brightness and alpha scale every keyframe of an animated colour.
 - **Node colour** changes the hue of every colour in the node through `node.recolor()`, keeping each colour's brightness and alpha. It skips Distortion and RadialBlur.
 
@@ -73,11 +86,12 @@ Open `demo/index.html` in Chrome, pick the game, and open an .fxr. You can edit 
 import { mountNodeEditor, previewCopy, nodeVisibility } from './fxr-node-editor.js'
 const ed = mountNodeEditor(element, {
   fxr,
+  game: Game.EldenRing,       // which fields can be animated
   onBeforeEdit() {},          // take an undo snapshot here
-  onChange({ live }) {},      // live = true while a slider is dragged (good moment for a live reload)
+  onChange({ live }) {},      // live = true while a number is being dragged (good moment for a live reload)
   onVisibilityChange(vis) {}, // { off: [node numbers], solo: [node numbers] }
 })
-ed.setFXR(fxr); ed.render(); ed.visibility; ed.setVisibility({ off, solo })
+ed.setFXR(fxr, game); ed.render(); ed.visibility; ed.setVisibility({ off, solo }); ed.game = Game.EldenRing
 ed.fieldMode = 'behaviour'   // 'appearance' (default) | 'behaviour' | 'all'; also opts.fieldMode
 reloader.reloadFXRs([previewCopy(fxr, game, ed.visibility).toArrayBuffer(game)])
 ```
