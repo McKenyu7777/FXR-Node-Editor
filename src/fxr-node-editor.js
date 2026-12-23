@@ -116,6 +116,41 @@ function h(tag, props = {}, ...kids) {
   return el
 }
 
+// ------------------------------------------------------------------ docs (actions.json / enums.json)
+// Field and enum descriptions come from the library's docs data (markdown, en-US + zh-CN), the same data
+// FXR Playground uses for its JSON hovers. Pass it in with setDocs() / opts.docs, or let loadDocs() fetch it.
+export const DOCS_URL = 'https://fxr-js-docs.evto.cc/data/'
+let DOCS = null, docsPromise = null
+export function setDocs({ actions, enums }) {
+  const byType = new Map(); for (const a of actions ?? []) byType.set(a.type, a)
+  DOCS = { byType, enums: enums ?? {} }
+  return DOCS
+}
+export function loadDocs(base = DOCS_URL) {
+  return docsPromise ??= Promise.all(['actions', 'enums'].map(n => fetch(base + n + '.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json() })))
+    .then(([actions, enums]) => setDocs({ actions, enums }))
+    .catch(e => { docsPromise = null; throw e })
+}
+const actionDoc = a => DOCS?.byType.get(a.type)
+const fieldDoc = (a, k) => actionDoc(a)?.properties?.[k]
+const ARG = { ParticleAge: 'particle age (s)', ActiveTime: 'time (s)', EmissionTime: 'emission time (s)', ExternalValue: 'external value', Constant0: 'input' }
+// tiny markdown -> DOM: links (https only), `code`, **bold**, *italic*. Everything else is text.
+function md(text) {
+  const out = document.createElement('span')
+  const re = /\[([^\]]+)\]\((https:\/\/[^)\s]+)\)|`([^`]+)`|\*\*([^*]+)\*\*|\*([^*]+)\*/g
+  let last = 0, m
+  while ((m = re.exec(text))) {
+    if (m.index > last) out.append(text.slice(last, m.index))
+    if (m[1]) { const a = document.createElement('a'); a.href = m[2]; a.target = '_blank'; a.rel = 'noopener'; a.textContent = m[1]; out.append(a) }
+    else if (m[3]) { const c = document.createElement('code'); c.textContent = m[3]; out.append(c) }
+    else if (m[4]) { const b = document.createElement('b'); b.textContent = m[4]; out.append(b) }
+    else { const i = document.createElement('i'); i.textContent = m[5]; out.append(i) }
+    last = re.lastIndex
+  }
+  if (last < text.length) out.append(text.slice(last))
+  return out
+}
+
 // ------------------------------------------------------------------ node isolation (no UI)
 // Nodes are numbered depth-first from the root (root = 1).
 // off: disabled node numbers (their children go too). solo: if any, only these and their children are visible.
@@ -146,7 +181,8 @@ export function previewCopy(fxr, game, vis) {
 
 // ------------------------------------------------------------------ editor UI
 export function mountNodeEditor(container, opts = {}) {
-  let fxr = opts.fxr, vis = { off: [], solo: [] }, mode = opts.fieldMode ?? 'appearance', game = opts.game ?? L.Game.EldenRing, advOpen = false
+  let fxr = opts.fxr, vis = { off: [], solo: [] }, mode = opts.fieldMode ?? 'appearance', game = opts.game ?? L.Game.EldenRing, advOpen = false,
+    activeState = opts.activeState ?? null, locale = opts.locale ?? 'en-US'
   const before = () => opts.onBeforeEdit?.()
   const changed = live => opts.onChange?.({ live: !!live })
   const visChanged = () => { opts.onVisibilityChange?.({ off: [...vis.off], solo: [...vis.solo] }); render() }
@@ -155,6 +191,41 @@ export function mountNodeEditor(container, opts = {}) {
 
   const treeEl = h('div', { class: 'fne-list' }), cardsEl = h('div', { class: 'fne-cards' })
   container.classList.add('fne')
+  const tr = d => d ? (d[locale] ?? d['en-US'] ?? '') : ''
+  // docs: default is to fetch them once; opts.docs can be the data itself, a base URL, or false
+  if (opts.docs && typeof opts.docs === 'object') setDocs(opts.docs)
+  else if (opts.docs !== false && !DOCS) loadDocs(typeof opts.docs === 'string' ? opts.docs : undefined).then(() => render()).catch(() => {})
+  // one hover card for field docs; it stays open while the pointer is on it so links can be clicked
+  const tipEl = h('div', { class: 'fne-tip' }); let tipTimer = 0
+  const hideTip = () => { clearTimeout(tipTimer); tipTimer = setTimeout(() => tipEl.classList.remove('on'), 120) }
+  tipEl.addEventListener('mouseenter', () => clearTimeout(tipTimer)); tipEl.addEventListener('mouseleave', hideTip)
+  function tipOn(el, make) {
+    el.addEventListener('mouseenter', () => {
+      clearTimeout(tipTimer)
+      tipTimer = setTimeout(() => {
+        const c = make(); if (!c) return
+        tipEl.replaceChildren(c); if (!tipEl.isConnected) container.append(tipEl)
+        const r = el.getBoundingClientRect(); tipEl.classList.add('on')
+        const w = tipEl.offsetWidth, ht = tipEl.offsetHeight
+        tipEl.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px'
+        tipEl.style.top = (r.bottom + ht + 8 < innerHeight ? r.bottom + 4 : Math.max(8, r.top - ht - 4)) + 'px'
+      }, 350)
+    })
+    el.addEventListener('mouseleave', hideTip)
+  }
+  function fieldTip(a, k, extra) {
+    const d = fieldDoc(a, k), parts = []
+    parts.push(h('div', { class: 'fne-tip-h' }, h('code', {}, k), d?.enum ? h('span', { class: 'fne-hint' }, ` ${d.enum}`) : null))
+    if (d?.desc) parts.push(h('div', {}, md(tr(d.desc))))
+    if (HINTS[k]) parts.push(h('div', { class: 'fne-tip-note' }, HINTS[k]))
+    const meta = []
+    if (d && 'default' in d) meta.push(`default ${JSON.stringify(d.default)}`)
+    if (d?.argument && d.argument !== 'Constant0') meta.push(`curves run over ${ARG[d.argument] ?? d.argument}`)
+    if (d?.related?.length) meta.push(`related: ${d.related.join(', ')}`)
+    if (meta.length) parts.push(h('div', { class: 'fne-tip-meta' }, meta.join(' · ')))
+    if (extra) parts.push(h('div', { class: 'fne-tip-meta' }, extra))
+    return parts.length > 1 || extra ? h('div', {}, parts) : null
+  }
   container.replaceChildren(h('div', { class: 'fne-tree' }, h('div', { class: 'fne-head' }, 'Nodes',
     h('button', { class: 'fne-btn', title: 'Enable all nodes and stop solo', onclick: clearVis }, 'Show all')), treeEl), cardsEl)
 
@@ -233,8 +304,15 @@ export function mountNodeEditor(container, opts = {}) {
       if (!out.length) out.push(h('div', { class: 'fne-hint' }, 'Root node.'))
       return out
     }
-    node.configs.forEach((c, ci) => {
-      if (node.configs.length > 1) out.push(h('div', { class: 'fne-sec small' }, `State config ${ci}`))
+    // with an active state, only the config that state uses is shown (like FXR Playground's Active state)
+    let list = node.configs.map((c, ci) => [c, ci])
+    if (activeState != null && typeof node.getActiveConfig === 'function' && node.configs.length > 1) {
+      const ac = node.getActiveConfig(activeState)
+      if (!ac) { out.push(h('div', { class: 'fne-hint' }, `No config of this node is active in state ${activeState}.`)); return out }
+      list = [[ac, node.configs.indexOf(ac)]]
+    }
+    list.forEach(([c, ci]) => {
+      if (node.configs.length > 1) out.push(h('div', { class: 'fne-sec small' }, activeState != null ? `Config ${ci} (active in state ${activeState})` : `State config ${ci}`))
       for (const [slot, label, grp, types] of SLOTS) {
         if (!(slot in c)) continue
         if ((mode === 'appearance' && grp !== 'a') || (mode === 'behaviour' && grp === 'a')) continue
@@ -260,7 +338,9 @@ export function mountNodeEditor(container, opts = {}) {
     const sel = h('select', { class: 'fne-slotsel', disabled: types.length < 2 }, [...new Set([t, ...types])].map(x => h('option', { value: x }, x)))
     sel.value = t
     sel.onchange = () => { before(); c[slot] = newAction(sel.value); if (sel.value === 'BillboardEx') { c[slot].blendMode = 4; c[slot].orientation = 1 } changed(); render() }
-    const head = h('div', { class: 'fne-acthead' }, label, sel,
+    const info = h('span', { class: 'fne-qi big' }, 'i')
+    tipOn(info, () => { const d = actionDoc(a); return d?.desc ? h('div', {}, h('div', { class: 'fne-tip-h' }, h('code', {}, t)), h('div', {}, md(tr(d.desc)))) : null })
+    const head = h('div', { class: 'fne-acthead' }, label, sel, t !== 'None' ? info : null,
       texOf(a) ? h('span', { class: 'fne-hint' }, `s${String(texOf(a)).padStart(5, '0')}`) : null,
       'blendMode' in a ? h('span', { class: 'fne-hint' }, `blend ${BLEND[num(a.blendMode)] ?? num(a.blendMode)}`) : null)
     const wrap = h('div', { class: 'fne-act' + (t === 'None' ? ' empty' : '') }, head)
@@ -286,7 +366,8 @@ export function mountNodeEditor(container, opts = {}) {
   function fieldRow(a, k) {
     const v = a[k]
     if (k === 'blendMode') return blendRow(a)
-    if (ENUMS[k] && L[ENUMS[k]] && typeof v === 'number') return enumRow(a, k, L[ENUMS[k]])
+    const en = fieldDoc(a, k)?.enum ?? ENUMS[k]
+    if (k !== 'blendMode' && en && L[en] && typeof v === 'number') return enumRow(a, k, L[en], en)
     if (/^(texture|layer[123]|mask|normalMap|model)$/.test(k) && isScalar(v) && !animated(v)) return intRow(a, k)
     if (typeof v === 'boolean') return boolRow(a, k)
     if (isColor(v)) return colorRow(a, k)
@@ -336,7 +417,7 @@ export function mountNodeEditor(container, opts = {}) {
     })
     const end = () => { if (x0 == null) return; x0 = null; i.classList.remove('drag'); if (moved) onCommit?.(cur); else { i.focus(); i.select() } }
     i.addEventListener('pointerup', end); i.addEventListener('pointercancel', end)
-    const commit = () => { const x = Number(i.value); if (!Number.isFinite(x)) { i.value = fmt(cur, digits); return } onStart?.(); set(x); onInput?.(x, false); onCommit?.(x) }
+    const commit = () => { const x = Number(i.value); if (!Number.isFinite(x)) { i.value = fmt(cur, digits); return } onStart?.(); set(x); onInput?.(x, false) }
     i.addEventListener('keydown', e => {
       if (e.key === 'Enter') i.blur()
       else if (e.key === 'Escape') { i.value = fmt(cur, digits); i.blur() }
@@ -347,37 +428,40 @@ export function mountNodeEditor(container, opts = {}) {
     return i
   }
   const commitDone = () => changed()
-  function prow(k, title, ...ctl) {
-    const tip = [HINTS[k], title].filter(Boolean).join('\n')
-    return h('div', { class: 'fne-prow' }, h('span', { class: 'fne-plabel', title: tip || k }, k, HINTS[k] ? h('span', { class: 'fne-qi' }, '?') : null), h('span', { class: 'fne-ctl' }, ...ctl))
+  function prow(a, k, title, ...ctl) {
+    const has = !!(fieldDoc(a, k)?.desc || HINTS[k])
+    const lab = h('span', { class: 'fne-plabel' + (has ? ' doc' : '') }, k, has ? h('span', { class: 'fne-qi' }, '?') : null)
+    tipOn(lab, () => fieldTip(a, k, title))
+    return h('div', { class: 'fne-prow' }, lab, h('span', { class: 'fne-ctl' }, ...ctl))
   }
-  function enumRow(a, k, E) {
-    const s = h('select', {}, Object.entries(E).filter(([, v]) => typeof v === 'number').map(([n, v]) => h('option', { value: v }, `${n} (${v})`)))
+  function enumRow(a, k, E, en) {
+    const mem = DOCS?.enums?.[en]?.members ?? {}
+    const s = h('select', {}, Object.entries(E).filter(([, v]) => typeof v === 'number').map(([n, v]) => h('option', { value: v, title: tr(mem[n]?.desc).replace(/\[([^\]]+)\]\([^)]+\)/g, '$1') }, `${n} (${v})`)))
     s.value = String(a[k]); if (s.value !== String(a[k])) { s.append(h('option', { value: a[k] }, String(a[k]))); s.value = String(a[k]) }
     s.onchange = () => { before(); a[k] = Number(s.value); changed() }
-    return prow(k, null, s)
+    return prow(a, k, null, s)
   }
   function blendRow(a) {
     const s = h('select', {}, Object.entries(BLEND).map(([v, t]) => h('option', { value: v }, t))); s.value = String(num(a.blendMode))
     s.onchange = () => { before(); a.blendMode = Number(s.value); changed(); render() }
-    return prow('blendMode', null, s)
+    return prow(a, 'blendMode', null, s)
   }
   function intRow(a, k) {
     const i = h('input', { type: 'text', inputmode: 'numeric', value: num(a[k]), class: 'fne-dnum id' })
     i.onchange = () => { const x = parseInt(i.value); if (!Number.isFinite(x)) { i.value = num(a[k]); return } before(); a[k] = x; changed(); render() }
     const tex = /^(texture|layer[123]|mask|normalMap)$/.test(k) && num(a[k]) ? h('span', { class: 'fne-hint fne-mono' }, `s${String(num(a[k])).padStart(5, '0')}`) : null
-    return prow(k, null, i, tex)
+    return prow(a, k, null, i, tex)
   }
   function boolRow(a, k) {
     const c = h('input', { type: 'checkbox', checked: a[k] }); c.onchange = () => { before(); a[k] = c.checked; changed() }
-    return prow(k, null, h('label', { class: 'fne-switch' }, c, h('span', {})))
+    return prow(a, k, null, h('label', { class: 'fne-switch' }, c, h('span', {})))
   }
   function scalarRow(a, k) {
     const v = a[k], anim = animated(v)
     const apply = x => { const now = a[k]; if (!isProp(now)) a[k] = x; else { const p = peakOf(now); p ? now.scale(x / p) : (a[k] = x) } }
     const d = dragNum(peakOf(v), { onStart: before, onInput: (x, dr) => { apply(x); changed(dr) }, onCommit: commitDone,
       title: anim ? 'Peak of a curve: changing it scales the whole curve. Type or drag.' : '' })
-    const r = prow(k, anim ? 'Changes over time; the number is the peak and scales the whole curve.' : null, d)
+    const r = prow(a, k, anim ? 'Changes over time; the number is the peak and scales the whole curve.' : null, d)
     const cb = curveBtn(a, k, r); if (cb) r.lastChild.append(cb)
     return r
   }
@@ -404,7 +488,7 @@ export function mountNodeEditor(container, opts = {}) {
       if (Array.isArray(now)) a[k] = [...rgb, now[3]]; else now.scale([0, 0, 0, 1]).add([...rgb, 0])
       br.querySelector('input').setValue(colorPeak(a[k], 'rgb')); changed(true)
     }
-    const r = prow(k, anim ? 'Animated colour: B and A scale every keyframe.' : null, pick, br, al)
+    const r = prow(a, k, anim ? 'Animated colour: B and A scale every keyframe.' : null, pick, br, al)
     const cb = curveBtn(a, k, r); if (cb) r.lastChild.append(cb)
     return r
   }
@@ -415,8 +499,8 @@ export function mountNodeEditor(container, opts = {}) {
     if (arr) {
       const boxes = arr.map((x, i) => dragNum(x, { title: 'xyz'[i] + ': type or drag', onStart: before, onCommit: commitDone,
         onInput: (_, dr) => { const nv = boxes.map(e => Number(e.value)); if (Array.isArray(a[k])) a[k] = nv; else a[k].value = nv; changed(dr) } }))
-      r = prow(k, null, h('span', { class: 'fne-vec' }, boxes.map((b, i) => h('span', { class: 'fne-axis' }, h('i', {}, 'xyz'[i]), b))))
-    } else r = prow(k, null, h('span', { class: 'fne-badge' }, 'animated'))
+      r = prow(a, k, null, h('span', { class: 'fne-vec' }, boxes.map((b, i) => h('span', { class: 'fne-axis' }, h('i', {}, 'xyz'[i]), b))))
+    } else r = prow(a, k, null, h('span', { class: 'fne-badge' }, 'animated'))
     const cb = curveBtn(a, k, r); if (cb) r.lastChild.append(cb)
     return r
   }
@@ -464,7 +548,7 @@ export function mountNodeEditor(container, opts = {}) {
         h('label', { class: 'fne-kloop', title: 'Repeat the curve for as long as the effect lives' }, h('span', { class: 'fne-switch' }, loop, h('span', {})), 'loop'),
         btn('Make static', 'Remove the animation and keep the first key as a fixed value', false, () => { before(); a[k] = cloneVal(v.keyframes[0].value); setOpen(a, k, false); changed(); render() })))
       const extra = cur === 'Hermite' ? 'tangents kept' : cur === 'Bezier' ? 'control points kept' : ''
-      box.append(h('div', { class: 'fne-krow fne-kcols' }, h('span', { class: 'fne-ki' }), h('span', { class: 'fne-kt' }, 'time (s)'), h('span', { class: 'fne-karrow' }),
+      box.append(h('div', { class: 'fne-krow fne-kcols' }, h('span', { class: 'fne-ki' }), h('span', { class: 'fne-kt', title: 'What the curve runs over' }, ARG[fieldDoc(a, k)?.argument] ?? 'time (s)'), h('span', { class: 'fne-karrow' }),
         ...compNames(n).map(c => h('span', { class: 'fne-kc' }, c)), h('span', { class: 'fne-kx' }, extra)))
       v.keyframes.forEach((kf, i) => {
         const t = dragNum(kf.position, { cls: 'fne-kt', title: 'Time in seconds. Type or drag.', onStart: before, onCommit: commitDone, onInput: (x, dr) => { kf.position = Math.max(0, x); changed(dr) } })
@@ -488,6 +572,11 @@ export function mountNodeEditor(container, opts = {}) {
     setFXR(f, g) { fxr = f; if (g != null) game = g; vis = { off: [], solo: [] }; render() },
     get game() { return game },
     set game(g) { game = g; render() },
+    get activeState() { return activeState },
+    set activeState(i) { activeState = i; render() },
+    get locale() { return locale },
+    set locale(l) { locale = l; render() },
+    destroy() { tipEl.remove(); container.replaceChildren(); container.classList.remove('fne') },
     get visibility() { return { off: [...vis.off], solo: [...vis.solo] } },
     get fieldMode() { return mode },
     set fieldMode(m) { mode = m; render() },

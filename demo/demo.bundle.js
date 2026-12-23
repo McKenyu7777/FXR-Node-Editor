@@ -31819,6 +31819,58 @@
     for (const c of kids.flat(Infinity)) if (c != null && c !== false) el.append(c instanceof Node ? c : String(c));
     return el;
   }
+  var DOCS_URL = "https://fxr-js-docs.evto.cc/data/";
+  var DOCS = null;
+  var docsPromise = null;
+  function setDocs({ actions, enums }) {
+    const byType = /* @__PURE__ */ new Map();
+    for (const a of actions ?? []) byType.set(a.type, a);
+    DOCS = { byType, enums: enums ?? {} };
+    return DOCS;
+  }
+  function loadDocs(base = DOCS_URL) {
+    return docsPromise ??= Promise.all(["actions", "enums"].map((n) => fetch(base + n + ".json").then((r) => {
+      if (!r.ok) throw new Error(r.status);
+      return r.json();
+    }))).then(([actions, enums]) => setDocs({ actions, enums })).catch((e) => {
+      docsPromise = null;
+      throw e;
+    });
+  }
+  var actionDoc = (a) => DOCS?.byType.get(a.type);
+  var fieldDoc = (a, k) => actionDoc(a)?.properties?.[k];
+  var ARG = { ParticleAge: "particle age (s)", ActiveTime: "time (s)", EmissionTime: "emission time (s)", ExternalValue: "external value", Constant0: "input" };
+  function md(text) {
+    const out = document.createElement("span");
+    const re = /\[([^\]]+)\]\((https:\/\/[^)\s]+)\)|`([^`]+)`|\*\*([^*]+)\*\*|\*([^*]+)\*/g;
+    let last = 0, m;
+    while (m = re.exec(text)) {
+      if (m.index > last) out.append(text.slice(last, m.index));
+      if (m[1]) {
+        const a = document.createElement("a");
+        a.href = m[2];
+        a.target = "_blank";
+        a.rel = "noopener";
+        a.textContent = m[1];
+        out.append(a);
+      } else if (m[3]) {
+        const c = document.createElement("code");
+        c.textContent = m[3];
+        out.append(c);
+      } else if (m[4]) {
+        const b = document.createElement("b");
+        b.textContent = m[4];
+        out.append(b);
+      } else {
+        const i = document.createElement("i");
+        i.textContent = m[5];
+        out.append(i);
+      }
+      last = re.lastIndex;
+    }
+    if (last < text.length) out.append(text.slice(last));
+    return out;
+  }
   function nodeVisibility(root, { off = [], solo = [] } = {}) {
     const offS = new Set(off), soloS = new Set(solo), out = /* @__PURE__ */ new Map();
     let n = 0;
@@ -31843,7 +31895,7 @@
     return copy;
   }
   function mountNodeEditor(container, opts = {}) {
-    let fxr2 = opts.fxr, vis = { off: [], solo: [] }, mode = opts.fieldMode ?? "appearance", game2 = opts.game ?? Game.EldenRing, advOpen = false;
+    let fxr2 = opts.fxr, vis = { off: [], solo: [] }, mode = opts.fieldMode ?? "appearance", game2 = opts.game ?? Game.EldenRing, advOpen = false, activeState = opts.activeState ?? null, locale = opts.locale ?? "en-US";
     const before = () => opts.onBeforeEdit?.();
     const changed = (live) => opts.onChange?.({ live: !!live });
     const visChanged = () => {
@@ -31861,6 +31913,48 @@
     };
     const treeEl = h("div", { class: "fne-list" }), cardsEl = h("div", { class: "fne-cards" });
     container.classList.add("fne");
+    const tr = (d) => d ? d[locale] ?? d["en-US"] ?? "" : "";
+    if (opts.docs && typeof opts.docs === "object") setDocs(opts.docs);
+    else if (opts.docs !== false && !DOCS) loadDocs(typeof opts.docs === "string" ? opts.docs : void 0).then(() => render()).catch(() => {
+    });
+    const tipEl = h("div", { class: "fne-tip" });
+    let tipTimer = 0;
+    const hideTip = () => {
+      clearTimeout(tipTimer);
+      tipTimer = setTimeout(() => tipEl.classList.remove("on"), 120);
+    };
+    tipEl.addEventListener("mouseenter", () => clearTimeout(tipTimer));
+    tipEl.addEventListener("mouseleave", hideTip);
+    function tipOn(el, make) {
+      el.addEventListener("mouseenter", () => {
+        clearTimeout(tipTimer);
+        tipTimer = setTimeout(() => {
+          const c = make();
+          if (!c) return;
+          tipEl.replaceChildren(c);
+          if (!tipEl.isConnected) container.append(tipEl);
+          const r = el.getBoundingClientRect();
+          tipEl.classList.add("on");
+          const w = tipEl.offsetWidth, ht = tipEl.offsetHeight;
+          tipEl.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + "px";
+          tipEl.style.top = (r.bottom + ht + 8 < innerHeight ? r.bottom + 4 : Math.max(8, r.top - ht - 4)) + "px";
+        }, 350);
+      });
+      el.addEventListener("mouseleave", hideTip);
+    }
+    function fieldTip(a, k, extra) {
+      const d = fieldDoc(a, k), parts = [];
+      parts.push(h("div", { class: "fne-tip-h" }, h("code", {}, k), d?.enum ? h("span", { class: "fne-hint" }, ` ${d.enum}`) : null));
+      if (d?.desc) parts.push(h("div", {}, md(tr(d.desc))));
+      if (HINTS[k]) parts.push(h("div", { class: "fne-tip-note" }, HINTS[k]));
+      const meta = [];
+      if (d && "default" in d) meta.push(`default ${JSON.stringify(d.default)}`);
+      if (d?.argument && d.argument !== "Constant0") meta.push(`curves run over ${ARG[d.argument] ?? d.argument}`);
+      if (d?.related?.length) meta.push(`related: ${d.related.join(", ")}`);
+      if (meta.length) parts.push(h("div", { class: "fne-tip-meta" }, meta.join(" \xB7 ")));
+      if (extra) parts.push(h("div", { class: "fne-tip-meta" }, extra));
+      return parts.length > 1 || extra ? h("div", {}, parts) : null;
+    }
     container.replaceChildren(h("div", { class: "fne-tree" }, h(
       "div",
       { class: "fne-head" },
@@ -31972,8 +32066,17 @@
         if (!out.length) out.push(h("div", { class: "fne-hint" }, "Root node."));
         return out;
       }
-      node.configs.forEach((c, ci) => {
-        if (node.configs.length > 1) out.push(h("div", { class: "fne-sec small" }, `State config ${ci}`));
+      let list = node.configs.map((c, ci) => [c, ci]);
+      if (activeState != null && typeof node.getActiveConfig === "function" && node.configs.length > 1) {
+        const ac = node.getActiveConfig(activeState);
+        if (!ac) {
+          out.push(h("div", { class: "fne-hint" }, `No config of this node is active in state ${activeState}.`));
+          return out;
+        }
+        list = [[ac, node.configs.indexOf(ac)]];
+      }
+      list.forEach(([c, ci]) => {
+        if (node.configs.length > 1) out.push(h("div", { class: "fne-sec small" }, activeState != null ? `Config ${ci} (active in state ${activeState})` : `State config ${ci}`));
         for (const [slot, label, grp, types] of SLOTS) {
           if (!(slot in c)) continue;
           if (mode === "appearance" && grp !== "a" || mode === "behaviour" && grp === "a") continue;
@@ -32014,11 +32117,17 @@
         changed();
         render();
       };
+      const info = h("span", { class: "fne-qi big" }, "i");
+      tipOn(info, () => {
+        const d = actionDoc(a);
+        return d?.desc ? h("div", {}, h("div", { class: "fne-tip-h" }, h("code", {}, t)), h("div", {}, md(tr(d.desc)))) : null;
+      });
       const head = h(
         "div",
         { class: "fne-acthead" },
         label,
         sel,
+        t !== "None" ? info : null,
         texOf(a) ? h("span", { class: "fne-hint" }, `s${String(texOf(a)).padStart(5, "0")}`) : null,
         "blendMode" in a ? h("span", { class: "fne-hint" }, `blend ${BLEND[num(a.blendMode)] ?? num(a.blendMode)}`) : null
       );
@@ -32046,7 +32155,8 @@
     function fieldRow(a, k) {
       const v = a[k];
       if (k === "blendMode") return blendRow(a);
-      if (ENUMS[k] && fxr_exports[ENUMS[k]] && typeof v === "number") return enumRow(a, k, fxr_exports[ENUMS[k]]);
+      const en = fieldDoc(a, k)?.enum ?? ENUMS[k];
+      if (k !== "blendMode" && en && fxr_exports[en] && typeof v === "number") return enumRow(a, k, fxr_exports[en], en);
       if (/^(texture|layer[123]|mask|normalMap|model)$/.test(k) && isScalar(v) && !animated(v)) return intRow(a, k);
       if (typeof v === "boolean") return boolRow(a, k);
       if (isColor(v)) return colorRow(a, k);
@@ -32132,7 +32242,6 @@
         onStart?.();
         set(x);
         onInput?.(x, false);
-        onCommit?.(x);
       };
       i.addEventListener("keydown", (e) => {
         if (e.key === "Enter") i.blur();
@@ -32151,12 +32260,15 @@
       return i;
     }
     const commitDone = () => changed();
-    function prow(k, title, ...ctl) {
-      const tip = [HINTS[k], title].filter(Boolean).join("\n");
-      return h("div", { class: "fne-prow" }, h("span", { class: "fne-plabel", title: tip || k }, k, HINTS[k] ? h("span", { class: "fne-qi" }, "?") : null), h("span", { class: "fne-ctl" }, ...ctl));
+    function prow(a, k, title, ...ctl) {
+      const has = !!(fieldDoc(a, k)?.desc || HINTS[k]);
+      const lab = h("span", { class: "fne-plabel" + (has ? " doc" : "") }, k, has ? h("span", { class: "fne-qi" }, "?") : null);
+      tipOn(lab, () => fieldTip(a, k, title));
+      return h("div", { class: "fne-prow" }, lab, h("span", { class: "fne-ctl" }, ...ctl));
     }
-    function enumRow(a, k, E) {
-      const s = h("select", {}, Object.entries(E).filter(([, v]) => typeof v === "number").map(([n, v]) => h("option", { value: v }, `${n} (${v})`)));
+    function enumRow(a, k, E, en) {
+      const mem = DOCS?.enums?.[en]?.members ?? {};
+      const s = h("select", {}, Object.entries(E).filter(([, v]) => typeof v === "number").map(([n, v]) => h("option", { value: v, title: tr(mem[n]?.desc).replace(/\[([^\]]+)\]\([^)]+\)/g, "$1") }, `${n} (${v})`)));
       s.value = String(a[k]);
       if (s.value !== String(a[k])) {
         s.append(h("option", { value: a[k] }, String(a[k])));
@@ -32167,7 +32279,7 @@
         a[k] = Number(s.value);
         changed();
       };
-      return prow(k, null, s);
+      return prow(a, k, null, s);
     }
     function blendRow(a) {
       const s = h("select", {}, Object.entries(BLEND).map(([v, t]) => h("option", { value: v }, t)));
@@ -32178,7 +32290,7 @@
         changed();
         render();
       };
-      return prow("blendMode", null, s);
+      return prow(a, "blendMode", null, s);
     }
     function intRow(a, k) {
       const i = h("input", { type: "text", inputmode: "numeric", value: num(a[k]), class: "fne-dnum id" });
@@ -32194,7 +32306,7 @@
         render();
       };
       const tex = /^(texture|layer[123]|mask|normalMap)$/.test(k) && num(a[k]) ? h("span", { class: "fne-hint fne-mono" }, `s${String(num(a[k])).padStart(5, "0")}`) : null;
-      return prow(k, null, i, tex);
+      return prow(a, k, null, i, tex);
     }
     function boolRow(a, k) {
       const c = h("input", { type: "checkbox", checked: a[k] });
@@ -32203,7 +32315,7 @@
         a[k] = c.checked;
         changed();
       };
-      return prow(k, null, h("label", { class: "fne-switch" }, c, h("span", {})));
+      return prow(a, k, null, h("label", { class: "fne-switch" }, c, h("span", {})));
     }
     function scalarRow(a, k) {
       const v = a[k], anim = animated(v);
@@ -32224,7 +32336,7 @@
         onCommit: commitDone,
         title: anim ? "Peak of a curve: changing it scales the whole curve. Type or drag." : ""
       });
-      const r = prow(k, anim ? "Changes over time; the number is the peak and scales the whole curve." : null, d);
+      const r = prow(a, k, anim ? "Changes over time; the number is the peak and scales the whole curve." : null, d);
       const cb = curveBtn(a, k, r);
       if (cb) r.lastChild.append(cb);
       return r;
@@ -32262,7 +32374,7 @@
         br.querySelector("input").setValue(colorPeak(a[k], "rgb"));
         changed(true);
       };
-      const r = prow(k, anim ? "Animated colour: B and A scale every keyframe." : null, pick, br, al);
+      const r = prow(a, k, anim ? "Animated colour: B and A scale every keyframe." : null, pick, br, al);
       const cb = curveBtn(a, k, r);
       if (cb) r.lastChild.append(cb);
       return r;
@@ -32283,8 +32395,8 @@
             changed(dr);
           }
         }));
-        r = prow(k, null, h("span", { class: "fne-vec" }, boxes.map((b, i) => h("span", { class: "fne-axis" }, h("i", {}, "xyz"[i]), b))));
-      } else r = prow(k, null, h("span", { class: "fne-badge" }, "animated"));
+        r = prow(a, k, null, h("span", { class: "fne-vec" }, boxes.map((b, i) => h("span", { class: "fne-axis" }, h("i", {}, "xyz"[i]), b))));
+      } else r = prow(a, k, null, h("span", { class: "fne-badge" }, "animated"));
       const cb = curveBtn(a, k, r);
       if (cb) r.lastChild.append(cb);
       return r;
@@ -32373,7 +32485,7 @@
           "div",
           { class: "fne-krow fne-kcols" },
           h("span", { class: "fne-ki" }),
-          h("span", { class: "fne-kt" }, "time (s)"),
+          h("span", { class: "fne-kt", title: "What the curve runs over" }, ARG[fieldDoc(a, k)?.argument] ?? "time (s)"),
           h("span", { class: "fne-karrow" }),
           ...compNames(n).map((c) => h("span", { class: "fne-kc" }, c)),
           h("span", { class: "fne-kx" }, extra)
@@ -32432,6 +32544,25 @@
         game2 = g;
         render();
       },
+      get activeState() {
+        return activeState;
+      },
+      set activeState(i) {
+        activeState = i;
+        render();
+      },
+      get locale() {
+        return locale;
+      },
+      set locale(l) {
+        locale = l;
+        render();
+      },
+      destroy() {
+        tipEl.remove();
+        container.replaceChildren();
+        container.classList.remove("fne");
+      },
       get visibility() {
         return { off: [...vis.off], solo: [...vis.solo] };
       },
@@ -32455,6 +32586,7 @@
   var name = "edited.fxr";
   var undo = [];
   var ed = mountNodeEditor(document.getElementById("editor"), {
+    activeState: 0,
     onBeforeEdit: () => undo.push(fxr.toArrayBuffer(game)),
     onChange: ({ live }) => {
       if (!live) document.getElementById("status").textContent = "Edited";
@@ -32490,4 +32622,10 @@
   window.__demo = { get fxr() {
     return fxr;
   }, ed, previewCopy, game: () => game };
+  document.getElementById("state").onchange = (e) => {
+    ed.activeState = Number(e.target.value);
+  };
+  document.getElementById("locale").onchange = (e) => {
+    ed.locale = e.target.value;
+  };
 })();

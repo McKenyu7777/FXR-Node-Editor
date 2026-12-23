@@ -4,6 +4,7 @@ import { mountNodeEditor, previewCopy } from '../src/fxr-node-editor.js'
 let fxr, game = Game.EldenRing, name = 'edited.fxr'
 const undo = []
 const ed = mountNodeEditor(document.getElementById('editor'), {
+  activeState: 0,
   onBeforeEdit: () => undo.push(fxr.toArrayBuffer(game)),
   onChange: ({ live }) => { if (!live) document.getElementById('status').textContent = 'Edited' },
   onVisibilityChange: vis => { document.getElementById('status').textContent = 'Preview: ' + JSON.stringify(vis) },
@@ -18,3 +19,5 @@ document.getElementById('save').onclick = () => fxr && save(fxr.toArrayBuffer(ga
 document.getElementById('preview').onclick = () => fxr && save(previewCopy(fxr, game, ed.visibility).toArrayBuffer(game), name.replace('.fxr', '_preview.fxr'))
 for (const [k, v] of Object.entries(Game)) if (typeof v === 'number' && v >= 0) document.getElementById('game').append(new Option(k, v, false, v === Game.EldenRing))
 window.__demo = { get fxr() { return fxr }, ed, previewCopy, game: () => game }
+document.getElementById('state').onchange = e => { ed.activeState = Number(e.target.value) }
+document.getElementById('locale').onchange = e => { ed.locale = e.target.value }

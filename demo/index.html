@@ -3,7 +3,7 @@
 <link rel="stylesheet" href="../src/fxr-node-editor.css">
 <style>html,body{margin:0;height:100%;background:#111;color:#ddd;font:12px system-ui} #bar{display:flex;gap:8px;align-items:center;padding:6px 10px;border-bottom:1px solid #333} #editor{height:calc(100% - 37px)}</style>
 </head><body>
-<div id="bar"><select id="game" title="Game the FXR is for"></select><input type="file" id="open" accept=".fxr"><button id="undo">Undo</button><button id="save">Download FXR</button><button id="preview">Download preview copy</button><span id="status"></span></div>
+<div id="bar"><select id="game" title="Game the FXR is for"></select><input type="file" id="open" accept=".fxr"><button id="undo">Undo</button><button id="save">Download FXR</button><button id="preview">Download preview copy</button><label title="Active state: show only the config each node uses in this state">State <input id="state" type="number" min="0" value="0" style="width:44px"></label><select id="locale" title="Description language"><option value="en-US">English</option><option value="zh-CN">中文</option></select><span id="status"></span></div>
 <div id="editor"></div>
 <script src="demo.bundle.js"></script>
 </body></html>

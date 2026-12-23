@@ -15,10 +15,10 @@ This covers two features I'd like to see in FXR Playground:
    The fields are grouped into **Appearance**, **Behaviour** and **All fields**.
 2. **Node isolation.** **Disable** and **Solo** hide nodes in the live game preview without changing the file.
 
-Everything is in one file, `src/fxr-node-editor.js` (about 520 lines), plus `src/fxr-node-editor.css`. The only dependency is `@cccode/fxr`. There is no framework.
+Everything is in one file, `src/fxr-node-editor.js` (about 590 lines), plus `src/fxr-node-editor.css` and its types in `src/fxr-node-editor.d.ts`. The only dependency is `@cccode/fxr`; there is no framework. `vue/FXRNodeEditor.vue` is an optional Vue 3 wrapper.
 
 ## Try it
-Open `demo/index.html` in Chrome, pick the game, and open an .fxr. You can edit nodes, use Undo, and download either the edited FXR or the "preview copy" (what Disable/Solo would send to the game).
+Open `demo/index.html` in Chrome, pick the game, and open an .fxr. The bar also has the active state and the description language. You can edit nodes, use Undo, and download either the edited FXR or the "preview copy" (what Disable/Solo would send to the game).
 
 ## How it works
 
@@ -81,17 +81,61 @@ Open `demo/index.html` in Chrome, pick the game, and open an .fxr. You can edit 
 - Send the copy to fxr_ws_reloader instead of the real FXR.
 - Node numbers change when a node is deleted, so a delete clears Disable/Solo.
 
+## Using it in FXR Playground (Vue)
+`vue/FXRNodeEditor.vue` is a typed Vue 3 wrapper (`<script setup lang="ts">`). Give it the FXR and the active state, like the Dashboard view:
+
+```vue
+<FXRNodeEditor
+  :fxr="file.fxr"
+  :game="file.game"
+  :active-state="activeState"
+  @change="({ live }) => { if (!live) softSaveFXR(file.fxr, file.path) }"
+  @visibility-change="vis => { /* send previewCopy(file.fxr, file.game, vis) to the reloader */ }"
+/>
+```
+
+| Prop | Type | Default | |
+|---|---|---|---|
+| `fxr` | `FXR` | required | edited in place (`toRaw` is applied, so Vue's proxy never wraps library objects) |
+| `game` | `Game` | required | decides which fields get **+ curve** |
+| `activeState` | `number \| null` | `null` | show only the config each node uses in that state (`node.getActiveConfig`) |
+| `fieldMode` | `'appearance' \| 'behaviour' \| 'all'` | `'appearance'` | |
+| `locale` | `string` | `'en-US'` | description language (`'zh-CN'` works too) |
+| `docs` | data / base URL / `false` | fetch once | see Docs below |
+| `playgroundTheme` | `boolean` | `true` | maps the colours to Playground's `--color-*` variables |
+
+Events: `beforeEdit` (take an undo snapshot), `change({ live })` (`live` is true while a number is being dragged: good for a live reload, not for saving), `visibilityChange({ off, solo })`.
+Exposed: `render()` (after the FXR changed elsewhere, e.g. the JSON view), `visibility`, `setVisibility()`.
+
+It was type-checked with `vue-tsc` and smoke-tested in a Vue 3 app. Types for the plain JS module are in `src/fxr-node-editor.d.ts`.
+
+## Docs
+Field, action and enum descriptions come from the library's docs data, the same files FXR Playground uses for its JSON hovers:
+`https://fxr-js-docs.evto.cc/data/actions.json` and `enums.json` (markdown, en-US and zh-CN).
+- By default the editor fetches them once. `opts.docs` / the `docs` prop can be the data itself (`{ actions, enums }`), another base URL, or `false`. `setDocs()` and `loadDocs()` are exported too. The same files also ship in the npm package (`@cccode/fxr/dist/actions.json`), so an app can pass them in without a fetch.
+- Hovering a field name with a **?** shows its description (links are clickable), its default, what its curves run over (`argument`: time, particle age, emission time) and related fields. A few practical notes from in-game testing are added in yellow.
+- Hovering the **i** next to an action type shows the action's description.
+- Any field the docs mark with an `enum` becomes a dropdown (BlendMode, OrientationMode, AttachMode, InitialDirection, EmitterShape, ReflectionMode, ...). Each option's tooltip is the enum member's description.
+- The key editor's first column is named after the curve's argument, e.g. **particle age (s)** instead of always "time".
+
+## Active state
+With `activeState` set, each node card shows only the config that state uses, like Playground's **Active state** dropdown. Without it, every config is shown.
+
 ## API
 ```js
 import { mountNodeEditor, previewCopy, nodeVisibility } from './fxr-node-editor.js'
 const ed = mountNodeEditor(element, {
   fxr,
   game: Game.EldenRing,       // which fields can be animated
+  activeState: 0,             // optional: show only the configs used in this state
+  locale: 'en-US',            // optional: 'zh-CN' for Chinese descriptions
+  docs: undefined,            // optional: { actions, enums }, a base URL, or false (default: fetch once)
   onBeforeEdit() {},          // take an undo snapshot here
   onChange({ live }) {},      // live = true while a number is being dragged (good moment for a live reload)
   onVisibilityChange(vis) {}, // { off: [node numbers], solo: [node numbers] }
 })
-ed.setFXR(fxr, game); ed.render(); ed.visibility; ed.setVisibility({ off, solo }); ed.game = Game.EldenRing
+ed.setFXR(fxr, game); ed.render(); ed.visibility; ed.setVisibility({ off, solo })
+ed.game = Game.EldenRing; ed.activeState = 1; ed.locale = 'zh-CN'; ed.destroy()
 ed.fieldMode = 'behaviour'   // 'appearance' (default) | 'behaviour' | 'all'; also opts.fieldMode
 reloader.reloadFXRs([previewCopy(fxr, game, ed.visibility).toArrayBuffer(game)])
 ```

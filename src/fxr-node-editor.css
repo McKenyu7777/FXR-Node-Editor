@@ -90,3 +90,17 @@
 .fne-kx { font-size: 10px; text-transform: none; letter-spacing: 0; opacity: .7; }
 .fne-keys > .fne-btn { align-self: flex-start; }
 .fne-btn:disabled { opacity: .35; cursor: default; }
+/* doc hover card */
+.fne-tip { position: fixed; z-index: 1000; max-width: 380px; padding: 8px 10px; background: var(--fne-bg2); color: var(--fne-text); border: 1px solid var(--fne-line); border-radius: 6px; box-shadow: 0 6px 24px rgba(0,0,0,.45); font-size: 12px; line-height: 1.45; display: none; }
+.fne-tip.on { display: block; }
+.fne-tip > div > div + div { margin-top: 6px; }
+.fne-tip a { color: var(--fne-accent); }
+.fne-tip code { font-family: var(--fne-mono); font-size: 11px; background: var(--fne-bg); padding: 0 3px; border-radius: 3px; }
+.fne-tip-h { font-weight: 600; }
+.fne-tip-note { color: var(--fne-alert); font-size: 11.5px; }
+.fne-tip-meta { color: var(--fne-dim); font-size: 11px; }
+.fne-plabel.doc { cursor: help; }
+.fne-plabel:not(.doc) { cursor: default; }
+.fne-qi.big { width: 14px; height: 14px; line-height: 14px; font-weight: 700; cursor: help; }
+/* opt-in theme: map to FXR Playground colour variables (add class "fne-playground" to the container or a parent) */
+.fne.fne-playground, .fne-playground .fne { --fne-bg: var(--color-0); --fne-bg2: var(--color-1); --fne-line: var(--color-3); --fne-text: var(--color-6); --fne-dim: var(--color-4); --fne-accent: var(--color-accent); --fne-alert: var(--color-alert, #fc3); }
